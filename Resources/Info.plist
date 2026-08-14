@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>MLXDictate</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.garvata.mlxdictate</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>MLX Dictate</string>
+	<key>CFBundleDisplayName</key>
+	<string>MLX Dictate</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>MLX Dictate records your voice so it can transcribe dictation into whatever app you are using.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>MLX Dictate uses the on-device Apple Speech recognition model to transcribe what you say.</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>MLX Dictate types your transcription into the focused app. Grant Accessibility for automatic pasting.</string>
+</dict>
+</plist>
