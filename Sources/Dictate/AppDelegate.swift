@@ -1,6 +1,8 @@
 import AppKit
 @preconcurrency import ApplicationServices
+import AVFoundation
 import Carbon
+import Speech
 import SwiftUI
 
 /// Heatsink for the menu bar, global hotkey, overlay panel, and paste delivery.
@@ -28,9 +30,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateStatusUI()
 
         let args = ProcessInfo.processInfo.arguments
-        if let i = args.firstIndex(of: "--selftest") {
+        let isSelfTest = args.contains("--selftest")
+        if isSelfTest {
+            let i = args.firstIndex(of: "--selftest")!
             let secs = (i + 1 < args.count) ? (Double(args[i + 1]) ?? 4) : 4
             Task { @MainActor [weak self] in self?.runSelfTest(seconds: secs) }
+        } else {
+            requestStartupPermissions()
+        }
+    }
+
+    // MARK: - Startup permissions
+
+    /// Surface every TCC prompt up front instead of during first dictation.
+    private func requestStartupPermissions() {
+        AVCaptureDevice.requestAccess(for: .audio) { _ in }
+        SFSpeechRecognizer.requestAuthorization { status in
+            if status == .denied || status == .restricted {
+                NSLog("[mlx-dictate] speech recognition permission: %d", status.rawValue)
+            }
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.6))
+            guard let self, !AXIsProcessTrusted() else { return }
+            self.promptAccessibility()
+        }
+    }
+
+    private func promptAccessibility() {
+        let alert = NSAlert()
+        alert.messageText = "MLX Dictate needs Accessibility permission"
+        alert.informativeText =
+            "Automatic pasting sends ⌘V into the focused app while you look at it. "
+            + "Grant Accessibility in System Settings to enable it."
+        alert.addButton(withTitle: "Open Settings")
+        alert.addButton(withTitle: "Later")
+        alert.alertStyle = .informational
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn {
+            openAccessibilitySettings()
         }
     }
 
