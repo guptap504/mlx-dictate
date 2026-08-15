@@ -34,7 +34,5 @@
 	<string>MLX Dictate records your voice so it can transcribe dictation into whatever app you are using.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>MLX Dictate uses the on-device Apple Speech recognition model to transcribe what you say.</string>
-	<key>NSAccessibilityUsageDescription</key>
-	<string>MLX Dictate types your transcription into the focused app. Grant Accessibility for automatic pasting.</string>
 </dict>
 </plist>

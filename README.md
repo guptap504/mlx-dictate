@@ -1,6 +1,6 @@
 # MLX Dictate
 
-Voice dictation for macOS. Press `⌃⌥D` anywhere, speak, and your words are pasted into whatever app is focused.
+Voice dictation for macOS. Press `⌃⌥D` anywhere, speak, and your words land on the clipboard — paste with `⌘V` wherever you want them.
 
 - On-device Apple Speech (`SpeechAnalyzer` + `DictationTranscriber`) — audio never leaves the Mac
 - Optional **MLX Whisper** engine (GPU): menu bar → Setup MLX Whisper… — one click downloads a static ffmpeg (LGPL), creates a private Python venv, and installs mlx-whisper. No terminal needed
@@ -10,7 +10,7 @@ Voice dictation for macOS. Press `⌃⌥D` anywhere, speak, and your words are p
 
 ## Install
 
-Download the DMG from [Releases](https://github.com/guptap504/mlx-dictate/releases), drag `MLX Dictate` into `/Applications`, and grant Microphone, Speech Recognition, and Accessibility on first launch.
+Download the DMG from [Releases](https://github.com/guptap504/mlx-dictate/releases), drag `MLX Dictate` into `/Applications`, and grant Microphone and Speech Recognition on first launch. No Accessibility permission needed — transcriptions go to the clipboard.
 
 ## Build
 

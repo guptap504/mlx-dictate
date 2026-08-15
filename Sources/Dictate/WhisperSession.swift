@@ -163,7 +163,7 @@ final class WhisperSession: DictationSessionLike {
             return
         }
 
-        model.phase = .preparing("Transcribing with MLX Whisper… (first run downloads the model)")
+        model.phase = .preparing("Transcribing with MLX Whisper…")
         let audioURL = workingDir?.appendingPathComponent("record.wav")
         guard let audioURL, FileManager.default.fileExists(atPath: audioURL.path) else {
             model.phase = .failed("No audio captured.")
@@ -213,11 +213,14 @@ final class WhisperSession: DictationSessionLike {
 enum MLXWhisper {
     static let homeDir = FileManager.default.homeDirectoryForCurrentUser
 
-    static let venvURL = homeDir.appendingPathComponent(".mlx-dictate/mlx-whisper", isDirectory: true)
+    /// Everything the app creates/installs lives under this one folder.
+    static let systemRoot = homeDir.appendingPathComponent(".mlx-dictate", isDirectory: true)
+
+    static let venvURL = systemRoot.appendingPathComponent("mlx-whisper", isDirectory: true)
     static let consoleScript = venvURL.appendingPathComponent("bin/mlx_whisper")
     static let venvPython = venvURL.appendingPathComponent("bin/python")
 
-    static let ffmpegDir = homeDir.appendingPathComponent(".mlx-dictate/bin", isDirectory: true)
+    static let ffmpegDir = systemRoot.appendingPathComponent("bin", isDirectory: true)
     static let ffmpegPath = ffmpegDir.appendingPathComponent("ffmpeg")
 
     #if arch(arm64)
@@ -230,6 +233,27 @@ enum MLXWhisper {
 
     static var installed: Bool {
         FileManager.default.isExecutableFile(atPath: consoleScript.path)
+    }
+
+    /// True if anything was set up by the app (venv and/or downloaded ffmpeg).
+    static var hasManagedArtifacts: Bool {
+        FileManager.default.fileExists(atPath: systemRoot.path)
+    }
+
+    /// Deletes everything the app created under ~/.mlx-dictate. ffmpeg installed
+    /// separately on PATH is never touched.
+    static func removeAll(detail: @escaping @Sendable (String) -> Void) throws {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: systemRoot.path) else { return }
+
+        if fm.fileExists(atPath: venvURL.path) {
+            detail("$ rm -rf \(venvURL.path)")
+        }
+        if fm.isExecutableFile(atPath: ffmpegPath.path) {
+            detail("$ rm -f \(ffmpegPath.path)")
+        }
+        try fm.removeItem(at: systemRoot)
+        detail("✓ Removed \(systemRoot.path)")
     }
 
     /// ffmpeg is required by mlx-whisper for audio decoding. Resolve any usable
@@ -277,10 +301,11 @@ enum MLXWhisper {
         return nil
     }
 
-    /// Downloads ffmpeg and creates/installs the venv. Call from a detached task.
-    /// `progress` receives stage summaries; `detail` receives each command line,
-    /// shown under the "Details" disclosure in the setup HUD.
+    /// Downloads ffmpeg, creates/installs the venv, then fetches the chosen
+    /// Whisper model so the first dictation is instant. Call from a detached task.
+    /// `progress` receives stage summaries; `detail` receives each command line.
     static func setup(
+        model: String,
         progress: @escaping @Sendable (String) -> Void,
         detail: @escaping @Sendable (String) -> Void
     ) async throws {
@@ -322,7 +347,55 @@ enum MLXWhisper {
         try await run(venvPython.path, ["-m", "pip", "install", "--quiet", "--upgrade", "pip"], detail: detail)
         detail("$ \(venvPython.path) -m pip install mlx-whisper")
         try await run(venvPython.path, ["-m", "pip", "install", "--quiet", "mlx-whisper"], detail: detail)
+
+        // 3. Whisper model — fetch now so the first dictation starts instantly.
+        if !isModelCached(model) {
+            try await downloadModel(model, venvPython: venvPython.path, progress: progress, detail: detail)
+        } else {
+            detail("✓ \(displayName(for: model)) already cached")
+        }
         progress("Done.")
+    }
+
+    // MARK: - Models
+
+    /// Selectable Whisper variants (all MLX-converted, quantized).
+    static var modelChoices: [(repo: String, display: String)] {
+        [
+            ("mlx-community/whisper-turbo", "Whisper Turbo — fast, recommended"),
+            ("mlx-community/whisper-large-v3", "Whisper Large v3 — most accurate"),
+            ("mlx-community/whisper-medium", "Whisper Medium — balanced"),
+            ("mlx-community/whisper-small", "Whisper Small — light"),
+        ]
+    }
+
+    static func displayName(for repo: String) -> String {
+        modelChoices.first(where: { $0.repo == repo })?.display ?? repo
+    }
+
+    static func isModelCached(_ repo: String) -> Bool {
+        let slug = "models--" + repo.replacingOccurrences(of: "/", with: "--")
+        let cache = homeDir.appendingPathComponent(".cache/huggingface/hub/\(slug)")
+        return FileManager.default.fileExists(atPath: cache.path)
+    }
+
+    /// Snapshots the model into the shared HF cache (~/.cache/huggingface/hub).
+    static func downloadModel(
+        _ repo: String,
+        venvPython: String,
+        progress: @escaping @Sendable (String) -> Void,
+        detail: @escaping @Sendable (String) -> Void
+    ) async throws {
+        let name = displayName(for: repo)
+        guard !isModelCached(repo) else {
+            detail("✓ \(name) already downloaded")
+            return
+        }
+        progress("Downloading \(name)…")
+        let script = "from huggingface_hub import logging, snapshot_download; logging.set_verbosity_error(); snapshot_download('\(repo)')"
+        detail("$ \(venvPython) -c \"\(script)\"")
+        try await run(venvPython, ["-c", script], detail: detail)
+        progress("Installed.")
     }
 
     private static func run(

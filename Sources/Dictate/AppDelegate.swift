@@ -1,11 +1,10 @@
 import AppKit
-@preconcurrency import ApplicationServices
 import AVFoundation
 import Carbon
 import Speech
 import SwiftUI
 
-/// Heatsink for the menu bar, global hotkey, overlay panel, and paste delivery.
+/// Heatsink for the menu bar, global hotkey, overlay panel, and clipboard delivery.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static let shared = AppDelegate()
@@ -44,21 +43,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Startup permissions
 
     /// Surface every TCC prompt up front instead of during first dictation.
+    /// Copying to the clipboard needs no permission — only Microphone and Speech
+    /// Recognition are required.
     private func requestStartupPermissions() {
         // TCC calls these completions on a background thread — route through
         // nonisolated handlers so region-based isolation can't mark them
         // @MainActor (that mis-inference crashes the reply callback).
         AVCaptureDevice.requestAccess(for: .audio, completionHandler: Self.micPermissionHandler)
         SFSpeechRecognizer.requestAuthorization(Self.speechPermissionHandler)
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(0.6))
-            guard let self, !AXIsProcessTrusted() else { return }
-            guard !UserDefaults.standard.bool(forKey: Self.accessibilityPromptKey) else { return }
-            self.promptAccessibility()
-        }
     }
-
-    private static let accessibilityPromptKey = "DidShowAccessibilityPrompt"
 
     private nonisolated static func micPermissionHandler(_ granted: Bool) {
         if !granted {
@@ -72,27 +65,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func promptAccessibility() {
-        UserDefaults.standard.set(true, forKey: Self.accessibilityPromptKey)
-        let alert = NSAlert()
-        alert.messageText = "MLX Dictate needs Accessibility permission"
-        alert.informativeText =
-            "Automatic pasting sends ⌘V into the focused app while you look at it. "
-            + "Grant Accessibility in System Settings to enable it."
-        alert.addButton(withTitle: "Open Settings")
-        alert.addButton(withTitle: "Later")
-        alert.alertStyle = .informational
-        NSApp.activate(ignoringOtherApps: true)
-        if alert.runModal() == .alertFirstButtonReturn {
-            openAccessibilitySettings()
-        }
-    }
-
     /// Headless pipeline test: record mic → SpeechAnalyzer → finalize → log transcript.
     /// Runs the exact session code path; prints progress to stderr so it can be run
     /// directly from a terminal: `MLXDictate --selftest 4`
     private func runSelfTest(seconds: Double) {
-        model.autoPaste = false
         NSLog("[mlx-dictate] selftest: recording for %.1fs — speak now", seconds)
         presentOverlay()
 
@@ -153,11 +129,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        let autoPaste = NSMenuItem(title: "Auto-paste after dictation", action: #selector(autoPasteAction), keyEquivalent: "")
-        autoPaste.target = self
-        autoPaste.tag = 12
-        menu.addItem(autoPaste)
-
         let copyLast = NSMenuItem(title: "Copy Last Transcript", action: #selector(copyLastAction), keyEquivalent: "")
         copyLast.target = self
         copyLast.tag = 13
@@ -192,6 +163,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupMlx.tag = 22
         menu.addItem(setupMlx)
 
+        let removeMlx = NSMenuItem(title: "Remove MLX Whisper…", action: #selector(removeMlxWhisper), keyEquivalent: "")
+        removeMlx.target = self
+        removeMlx.tag = 23
+        menu.addItem(removeMlx)
+
+        let modelMenu = NSMenuItem(title: "Whisper Model", action: nil, keyEquivalent: "")
+        let modelSub = NSMenu()
+        for (index, choice) in MLXWhisper.modelChoices.enumerated() {
+            let item = NSMenuItem(title: choice.display, action: #selector(selectWhisperModel(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = 30 + index
+            item.representedObject = choice.repo
+            modelSub.addItem(item)
+        }
+        modelMenu.submenu = modelSub
+        modelMenu.tag = 29
+        menu.addItem(modelMenu)
+
         menu.addItem(.separator())
 
         let perms = NSMenuItem(title: "Permissions…", action: nil, keyEquivalent: "")
@@ -199,9 +188,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let mic = NSMenuItem(title: "Microphone", action: #selector(openMicrophoneSettings), keyEquivalent: "")
         mic.target = self
         permSub.addItem(mic)
-        let ax = NSMenuItem(title: "Accessibility (auto-paste)", action: #selector(openAccessibilitySettings), keyEquivalent: "")
-        ax.target = self
-        permSub.addItem(ax)
         perms.submenu = permSub
         menu.addItem(perms)
 
@@ -221,13 +207,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.image = image
 
         if let toggle = statusItem.menu?.item(withTag: 10) {
-            toggle.title = model.isRecording ? "Stop & Paste  ⌃⌥D" : "Start Dictation  ⌃⌥D"
+            toggle.title = model.isRecording ? "Stop  ⌃⌥D  (copies to clipboard)" : "Start Dictation  ⌃⌥D"
         }
         if let cancel = statusItem.menu?.item(withTag: 11) {
             cancel.isEnabled = model.isRecording
-        }
-        if let autoPaste = statusItem.menu?.item(withTag: 12) {
-            autoPaste.state = model.autoPaste ? .on : .off
         }
         if let appleItem = statusItem.menu?.item(withTag: 20) {
             appleItem.state = model.engine == .appleSpeech ? .on : .off
@@ -239,6 +222,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             mlxItem.title = ready
                 ? DictationModel.TranscriptionEngine.mlxWhisper.displayName
                 : "MLX Whisper (GPU) — setup required"
+        }
+        // Setup is only meaningful when the runtime isn't installed yet.
+        if let setupItem = statusItem.menu?.item(withTag: 22) {
+            setupItem.isHidden = MLXWhisper.prerequisitesAvailable
+        }
+        // And removing only makes sense when the app actually installed something.
+        if let removeItem = statusItem.menu?.item(withTag: 23) {
+            removeItem.isHidden = !MLXWhisper.hasManagedArtifacts
+        }
+        // Model picker is always available so the choice can be made before Setup.
+        if let modelMenu = statusItem.menu?.item(withTag: 29) {
+            modelMenu.isHidden = false
+            for (index, choice) in MLXWhisper.modelChoices.enumerated() {
+                if let item = modelMenu.submenu?.item(withTag: 30 + index) {
+                    item.state = model.mlxModel == choice.repo ? .on : .off
+                }
+            }
         }
     }
 
@@ -255,10 +255,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateStatusUI()
     }
 
+    @objc private func selectWhisperModel(_ sender: NSMenuItem) {
+        guard let repo = sender.representedObject as? String else { return }
+        if model.mlxModel == repo { return }
+        // Persist the choice first so Setup uses it when not yet installed.
+        model.mlxModel = repo
+
+        guard MLXWhisper.installed else {
+            updateStatusUI()
+            return
+        }
+        if !MLXWhisper.isModelCached(repo) {
+            runModelDownload(repo) { [weak self] in
+                self?.updateStatusUI()
+            }
+        } else {
+            updateStatusUI()
+        }
+    }
+
     @objc private func setupMlxWhisper() {
+        let modelName = MLXWhisper.displayName(for: model.mlxModel)
         presentAlert(
             title: "Set up MLX Whisper?",
-            message: "One-time setup. It downloads ffmpeg (~19 MB), creates a private Python environment, and installs mlx-whisper (a few hundred MB). The Whisper model (~1.6 GB) downloads on your first dictation. No command line needed.",
+            message: "One-time setup. It downloads ffmpeg (~19 MB), creates a private Python environment, installs mlx-whisper (a few hundred MB), then downloads your selected model:\n\n  • \(modelName)\n\nso your first dictation starts instantly. You can change the model any time via Menu → Whisper Model. No command line needed.",
             buttons: ["Set Up", "Cancel"]
         ) { [weak self] go in
             guard go else { return }
@@ -271,10 +291,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         progressWindow.show("Starting…")
         setupProgressWindow = progressWindow
 
+        let modelName = model.mlxModel
         Task.detached(priority: .userInitiated) { [weak self] in
             let app = self
             do {
                 try await MLXWhisper.setup(
+                    model: modelName,
                     progress: { message in
                         Task { @MainActor in app?.updateSetupProgress(message) }
                     },
@@ -288,6 +310,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             } catch {
                 await MainActor.run {
                     app?.finishMlxSetup(success: false, message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    /// Downloads the selected Whisper model with the Setup HUD, then runs `then`.
+    private func runModelDownload(_ repo: String, then completion: @escaping @MainActor () -> Void) {
+        guard MLXWhisper.installed else { return }
+        let progressWindow = SetupProgressWindow()
+        progressWindow.show("Preparing…")
+        setupProgressWindow = progressWindow
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let app = self
+            do {
+                try await MLXWhisper.downloadModel(
+                    repo,
+                    venvPython: MLXWhisper.venvPython.path,
+                    progress: { message in
+                        Task { @MainActor in app?.updateSetupProgress(message) }
+                    },
+                    detail: { line in
+                        Task { @MainActor in app?.setupProgressWindow?.appendDetail(line) }
+                    }
+                )
+                await MainActor.run {
+                    app?.setupProgressWindow?.hide()
+                    app?.setupProgressWindow = nil
+                    completion()
+                }
+            } catch {
+                await MainActor.run {
+                    app?.setupProgressWindow?.hide()
+                    app?.setupProgressWindow = nil
+                    app?.presentAlert(
+                        title: "Model download failed",
+                        message: error.localizedDescription,
+                        completion: { _ in }
+                    )
+                }
+            }
+        }
+    }
+
+    @objc private func removeMlxWhisper() {
+        presentAlert(
+            title: "Remove MLX Whisper?",
+            message: "This deletes ~/.mlx-dictate — the private Python environment and the ffmpeg downloaded by the app. ffmpeg you have elsewhere on PATH and the Whisper model cache are kept. Apple Speech stays the default engine.",
+            buttons: ["Remove", "Cancel"]
+        ) { [weak self] go in
+            guard go else { return }
+            self?.runMlxWhisperRemoval()
+        }
+    }
+
+    private func runMlxWhisperRemoval() {
+        let progressWindow = SetupProgressWindow()
+        progressWindow.show("Removing…")
+        setupProgressWindow = progressWindow
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let app = self
+            do {
+                try MLXWhisper.removeAll { line in
+                    Task { @MainActor in app?.setupProgressWindow?.appendDetail(line) }
+                }
+                await MainActor.run {
+                    app?.setupProgressWindow?.hide()
+                    app?.setupProgressWindow = nil
+                    app?.model.engine = .appleSpeech
+                    app?.updateStatusUI()
+                    app?.presentAlert(
+                        title: "MLX Whisper removed",
+                        message: "The MLX Whisper runtime was deleted. Apple Speech remains active.",
+                        completion: { _ in }
+                    )
+                }
+            } catch {
+                await MainActor.run {
+                    app?.setupProgressWindow?.hide()
+                    app?.setupProgressWindow = nil
+                    app?.presentAlert(
+                        title: "Could not remove MLX Whisper",
+                        message: error.localizedDescription,
+                        completion: { _ in }
+                    )
                 }
             }
         }
@@ -338,10 +446,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggleAction() { toggleDictation() }
     @objc private func cancelAction() { cancelDictation() }
-    @objc private func autoPasteAction() {
-        model.autoPaste.toggle()
-        if let item = statusItem.menu?.item(withTag: 12) { item.state = model.autoPaste ? .on : .off }
-    }
     @objc private func copyLastAction() {
         let text = model.displayText
         guard !text.isEmpty else { return }
@@ -351,9 +455,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc private func openMicrophoneSettings() {
         openSettingsPane("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
-    }
-    @objc private func openAccessibilitySettings() {
-        openSettingsPane("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
     }
     private func openSettingsPane(_ url: String) {
         if let u = URL(string: url) { NSWorkspace.shared.open(u) }
@@ -461,6 +562,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         }
                         return
                     }
+                    // Model first — dictation never stalls on a download.
+                    if !MLXWhisper.isModelCached(model.mlxModel) {
+                        self.inFlight = false
+                        self.updateStatusUI()
+                        self.runModelDownload(model.mlxModel) { [weak self] in
+                            self?.toggleDictation()
+                        }
+                        return
+                    }
                     self.session = try await WhisperSession.start(model: model) { [weak self] text in
                         self?.sessionDidFinish(text: text)
                     }
@@ -497,22 +607,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         commitAndSettle(text: text)
     }
 
+    /// Dictation always resolves to a clipboard copy — no paste, so no
+    /// Accessibility permission is needed (writing the pasteboard is permission-free).
     private func commitAndSettle(text: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
-
-        if model.autoPaste {
-            if AXIsProcessTrusted() {
-                postCommandV()
-                model.phase = .pasted(text)
-            } else {
-                requestAccessibilityPermission()
-                model.phase = .pasted("Copied — enable Accessibility for auto-paste.")
-            }
-        } else {
-            model.phase = .pasted(text)
-        }
+        model.phase = .pasted(text)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { [weak self] in
             guard let self else { return }
@@ -523,21 +624,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.updateStatusUI()
             }
         }
-    }
-
-    private func postCommandV() {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        let down = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: true)   // 'v'
-        down?.flags = .maskCommand
-        down?.post(tap: .cgSessionEventTap)
-        let up = CGEvent(keyboardEventSource: source, virtualKey: 9, keyDown: false)
-        up?.flags = .maskCommand
-        up?.post(tap: .cgSessionEventTap)
-    }
-
-    private func requestAccessibilityPermission() {
-        let k = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([k: true] as CFDictionary)
     }
 
     // MARK: - Overlay

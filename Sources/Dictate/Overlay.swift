@@ -45,16 +45,22 @@ final class SetupProgressWindow: NSPanel {
             defer: false
         )
         isFloatingPanel = true
-        level = .floating
+        // statusBar level keeps the HUD above every regular and floating window.
+        level = .statusBar
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // The hudWindow material is dark — resolve all text colors against it.
+        appearance = NSAppearance(named: .darkAqua)
+
+        let hudTextColor = NSColor(white: 0.9, alpha: 1)
 
         detailLabel.font = .systemFont(ofSize: 13)
         detailLabel.lineBreakMode = .byTruncatingTail
+        detailLabel.textColor = hudTextColor
 
         spinner.style = .spinning
         spinner.controlSize = .regular
@@ -64,33 +70,44 @@ final class SetupProgressWindow: NSPanel {
         detailsButton.setButtonType(.momentaryPushIn)
         detailsButton.isBordered = false
         detailsButton.font = .systemFont(ofSize: 11)
-        detailsButton.contentTintColor = .secondaryLabelColor
+        detailsButton.contentTintColor = NSColor(white: 0.8, alpha: 1)
         detailsButton.target = self
         detailsButton.action = #selector(toggleDetails)
 
         logTextView.isEditable = false
         logTextView.isSelectable = true
         logTextView.font = .monospacedSystemFont(ofSize: 10.5, weight: .regular)
-        logTextView.textColor = .secondaryLabelColor
+        logTextView.textColor = hudTextColor
+        logTextView.typingAttributes = [.font: logTextView.font!, .foregroundColor: hudTextColor]
         logTextView.backgroundColor = .clear
+        logTextView.insertionPointColor = .white
         logTextView.textContainerInset = NSSize(width: 10, height: 8)
         logTextView.textContainer?.lineFragmentPadding = 0
 
         logScroll.documentView = logTextView
         logScroll.hasVerticalScroller = true
         logScroll.drawsBackground = true
-        logScroll.backgroundColor = NSColor.black.withAlphaComponent(0.22)
+        logScroll.backgroundColor = NSColor.black.withAlphaComponent(0.35)
         logScroll.borderType = .noBorder
         logScroll.hasHorizontalScroller = false
 
-        guard let content = contentView else { return }
+        // Solid, always-visible backing surface with rounded corners.
+        let effectView = NSVisualEffectView()
+        effectView.material = .hudWindow
+        effectView.blendingMode = .withinWindow
+        effectView.state = .active
+        effectView.wantsLayer = true
+        effectView.layer?.cornerRadius = 14
+        effectView.layer?.masksToBounds = true
+        contentView = effectView
+
         for view in [spinner, detailLabel, detailsButton, logScroll] {
             view.translatesAutoresizingMaskIntoConstraints = false
-            content.addSubview(view)
+            effectView.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            spinner.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
-            spinner.centerYAnchor.constraint(equalTo: content.topAnchor, constant: Self.headerHeight / 2),
+            spinner.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 14),
+            spinner.centerYAnchor.constraint(equalTo: effectView.topAnchor, constant: Self.headerHeight / 2),
             spinner.widthAnchor.constraint(equalToConstant: 18),
             spinner.heightAnchor.constraint(equalToConstant: 18),
 
@@ -98,12 +115,12 @@ final class SetupProgressWindow: NSPanel {
             detailLabel.centerYAnchor.constraint(equalTo: spinner.centerYAnchor),
             detailLabel.trailingAnchor.constraint(lessThanOrEqualTo: detailsButton.leadingAnchor, constant: -8),
 
-            detailsButton.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
+            detailsButton.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -10),
             detailsButton.centerYAnchor.constraint(equalTo: spinner.centerYAnchor),
 
-            logScroll.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 10),
-            logScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
-            logScroll.topAnchor.constraint(equalTo: content.topAnchor, constant: Self.headerHeight),
+            logScroll.leadingAnchor.constraint(equalTo: effectView.leadingAnchor, constant: 10),
+            logScroll.trailingAnchor.constraint(equalTo: effectView.trailingAnchor, constant: -10),
+            logScroll.topAnchor.constraint(equalTo: effectView.topAnchor, constant: Self.headerHeight),
             logScroll.heightAnchor.constraint(equalToConstant: Self.expandedLogHeight),
         ])
         logScroll.isHidden = true
@@ -126,7 +143,10 @@ final class SetupProgressWindow: NSPanel {
         guard !storage.string.contains("\(line)\n") else { return }
         let attributed = NSAttributedString(
             string: line + "\n",
-            attributes: [.font: logTextView.font ?? .systemFont(ofSize: 10.5)]
+            attributes: [
+                .font: logTextView.font ?? .monospacedSystemFont(ofSize: 10.5, weight: .regular),
+                .foregroundColor: NSColor(white: 0.9, alpha: 1),
+            ]
         )
         storage.append(attributed)
         logTextView.scrollRangeToVisible(NSRange(location: storage.length, length: 0))
@@ -166,7 +186,7 @@ struct OverlayView: View {
         case .preparing(let msg): return msg
         case .listening: return "Listening…  speak naturally"
         case .finalizing: return "Finishing transcription…"
-        case .pasted: return "Pasted ✓  (2s to next dictation)"
+        case .pasted: return "Copied ✓  — press ⌘V to paste"
         case .cancelled: return "Cancelled"
         case .failed(let msg): return msg
         }
@@ -233,7 +253,7 @@ struct OverlayView: View {
             }
 
             HStack(spacing: 7) {
-                Text("⌃⌥D stop  ·  ⌃⌥X cancel")
+                Text("⌃⌥D stop  ·  ⌃⌥X cancel  ·  ⌘V paste")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)

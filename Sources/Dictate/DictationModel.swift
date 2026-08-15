@@ -25,7 +25,6 @@ final class DictationModel {
 
     var maxDuration: Double = 60
     var silenceTimeout: Double = 2.0
-    var autoPaste = true
     var locale = Locale.current
 
     // MARK: - Transcription engine
