@@ -181,6 +181,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         modelMenu.tag = 29
         menu.addItem(modelMenu)
 
+        let silenceMenu = NSMenuItem(title: "Auto-stop After Silence", action: nil, keyEquivalent: "")
+        let silenceSub = NSMenu()
+        let silenceChoices: [(String, Double)] = [
+            ("Off — stop only with ⌃⌥D", 0),
+            ("3 seconds", 3),
+            ("5 seconds", 5),
+            ("10 seconds", 10),
+            ("15 seconds", 15),
+        ]
+        for (index, choice) in silenceChoices.enumerated() {
+            let item = NSMenuItem(title: choice.0, action: #selector(setSilenceStop(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = 50 + index
+            item.representedObject = choice.1
+            silenceSub.addItem(item)
+        }
+        silenceMenu.submenu = silenceSub
+        silenceMenu.tag = 49
+        menu.addItem(silenceMenu)
+
         menu.addItem(.separator())
 
         let perms = NSMenuItem(title: "Permissions…", action: nil, keyEquivalent: "")
@@ -240,6 +260,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        if let silenceMenu = statusItem.menu?.item(withTag: 49) {
+            for (index, choice) in [(0.0 as Double), 3, 5, 10, 15].enumerated() {
+                if let item = silenceMenu.submenu?.item(withTag: 50 + index) {
+                    item.state = model.silenceTimeout == choice ? .on : .off
+                }
+            }
+        }
+    }
+
+    @objc private func setSilenceStop(_ sender: NSMenuItem) {
+        model.silenceTimeout = (sender.representedObject as? Double) ?? 5
+        updateStatusUI()
     }
 
     @objc private func useAppleSpeechEngine() {

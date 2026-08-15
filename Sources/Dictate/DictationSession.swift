@@ -250,7 +250,9 @@ final class DictationSession {
             MainActor.assumeIsolated {
                 guard let self, !self.stopInFlight, self.model.isRecording else { return }
                 let silence = CFAbsoluteTimeGetCurrent() - self.model.lastSpeechAt
-                if self.model.hasDetectedSpeech && silence > self.model.silenceTimeout {
+                if self.model.silenceTimeout > 0,
+                   self.model.hasDetectedSpeech,
+                   silence > self.model.silenceTimeout {
                     self.finish(commit: true)
                 } else if self.model.elapsedSeconds > self.model.maxDuration {
                     self.finish(commit: true)

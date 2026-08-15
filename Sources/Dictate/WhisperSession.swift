@@ -12,18 +12,40 @@ final class WhisperSession: DictationSessionLike {
 
     /// Writes the mic tap to a WAV file on the real-time thread.
     final class Recorder: @unchecked Sendable {
+        private let lock = NSLock()
         private let engine = AVAudioEngine()
         private var audioFile: AVAudioFile?
         private let meter: AudioMeter
         private var stopped = false
+        private var framesWritten: AVAudioFramePosition = 0
+        let sampleRate: Double
         private let url: URL
+
+        // Live streaming ring: last N seconds of mono audio, safe to read while
+        // `audioFile` is still open (AVAudioFile only finalizes its header on close).
+        private let ringLock = NSLock()
+        private var ring: [Float] = []
+        private var ringCapacity = 0
+        private var ringWriteIndex = 0
+        private var ringCount = 0
+        private var ringAppended = 0
 
         init(meter: AudioMeter, url: URL) throws {
             self.meter = meter
             self.url = url
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
+            sampleRate = format.sampleRate
             audioFile = try AVAudioFile(forWriting: url, settings: format.settings)
+            ringCapacity = Int(WhisperSession.liveWindow * format.sampleRate) + 4096
+            ring = [Float](repeating: 0, count: ringCapacity)
+        }
+
+        /// Approximate seconds recorded so far (for the live sliding window).
+        var secondsWritten: Double {
+            lock.lock(); defer { lock.unlock() }
+            guard sampleRate > 0 else { return 0 }
+            return Double(framesWritten) / sampleRate
         }
 
         func start() throws {
@@ -42,6 +64,53 @@ final class WhisperSession: DictationSessionLike {
             meter.update(rms(buffer))
             guard !stopped else { return }
             try? audioFile?.write(from: buffer)
+            lock.lock(); defer { lock.unlock() }
+            framesWritten += AVAudioFramePosition(buffer.frameLength)
+            appendToRing(buffer)
+        }
+
+        /// Mono downmix appended to the live ring. Called on the real-time thread.
+        private func appendToRing(_ buffer: AVAudioPCMBuffer) {
+            guard let channels = buffer.floatChannelData else { return }
+            let channelCount = Int(buffer.format.channelCount)
+            guard channelCount > 0 else { return }
+            let frames = Int(buffer.frameLength)
+
+            ringLock.lock(); defer { ringLock.unlock() }
+            for index in 0..<frames {
+                var sum: Float = 0
+                for channel in 0..<channelCount {
+                    sum += channels[channel][index]
+                }
+                let sample = sum / Float(channelCount)
+                ring[ringWriteIndex] = sample
+                ringWriteIndex = (ringWriteIndex + 1) % ringCapacity
+                if ringCount < ringCapacity { ringCount += 1 }
+                ringAppended += 1
+            }
+        }
+
+        /// Copies the mono audio in `[start, end]` seconds, or nil if unavailable.
+        func slice(from start: Double, to end: Double) -> [Float]? {
+            guard end > start else { return nil }
+            let startFrame = Int(start * sampleRate)
+            let endFrame = Int(end * sampleRate)
+
+            ringLock.lock(); defer { ringLock.unlock() }
+            let ringStart = max(0, ringAppended - ringCount)
+            guard endFrame > 0, endFrame > startFrame else { return nil }
+            guard endFrame <= ringAppended else { return nil }
+
+            let a = max(startFrame - ringStart, 0)
+            let b = min(endFrame - ringStart, ringCount)
+            guard b > a else { return nil }
+
+            var result = [Float](repeating: 0, count: b - a)
+            for offset in 0..<(b - a) {
+                let sourceIndex = (a + offset + ringStart) % ringCapacity
+                result[offset] = ring[sourceIndex]
+            }
+            return result
         }
 
         func stop() {
@@ -64,6 +133,13 @@ final class WhisperSession: DictationSessionLike {
         }
     }
 
+    // MARK: - Live streaming constants
+
+    /// Ring-buffer capacity: how many seconds of audio we keep for live slicing.
+    nonisolated static let liveWindow: Double = 6.0
+    /// How often a new audio segment is decoded.
+    nonisolated static let liveCadence: Double = 1.5
+
     // MARK: - Members
 
     let model: DictationModel
@@ -71,9 +147,17 @@ final class WhisperSession: DictationSessionLike {
     private let meter = AudioMeter()
     private var silenceTimer: Timer?
     private var clockTimer: Timer?
+    private var meterTimer: Timer?
+    private var liveTimer: Timer?
     private var stopInFlight = false
     private var onStopped: (String) -> Void = { _ in }
     private var workingDir: URL?
+
+    // Live-stream state: each tick decodes ONLY the seconds after `liveProgress`,
+    // so the transcript is append-only and can never repeat a phrase.
+    private var liveInFlight = false
+    private var liveProgress: Double = 0
+    private var lockedText = ""
 
     private init(model: DictationModel) {
         self.model = model
@@ -110,26 +194,33 @@ final class WhisperSession: DictationSessionLike {
 
     private var baseline: Float = 0
     private var calibrating = true
-    private var silentMs: Int = 0
+    private var calibratedSamples = 0
 
     private func scheduleTimers() {
         silenceTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, !self.stopInFlight, self.model.isRecording else { return }
+
                 let level = self.meter.read()
                 if self.calibrating {
-                    self.baseline = max(self.baseline, level)
-                    if self.baseline > 0 { self.calibrating = false }
+                    // ~0.6 s ambient estimate (running mean resists stray blips).
+                    self.calibratedSamples += 1
+                    self.baseline += (level - self.baseline) / Float(self.calibratedSamples)
+                    if self.calibratedSamples >= 6 { self.calibrating = false }
                     return
                 }
-                let threshold = max(self.baseline * 3, 0.008)
-                if level < threshold {
-                    self.silentMs += 100
-                    if self.silentMs > Int(self.model.silenceTimeout * 1000) {
-                        self.finish(commit: true)
-                    }
-                } else {
-                    self.silentMs = 0
+
+                // Only ever auto-stop after real speech has been detected, and
+                // only when the silence setting is on (0 = stop via hotkey only).
+                let threshold = max(self.baseline * 2.5, 0.02)
+                if level >= threshold {
+                    self.model.touchSpeech()
+                }
+                let silence = CFAbsoluteTimeGetCurrent() - self.model.lastSpeechAt
+                if self.model.silenceTimeout > 0,
+                   self.model.hasDetectedSpeech,
+                   silence > self.model.silenceTimeout {
+                    self.finish(commit: true)
                 }
             }
         }
@@ -142,11 +233,113 @@ final class WhisperSession: DictationSessionLike {
                 }
             }
         }
+        // Drive the live waveform from the recorder's RMS meter.
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.model.updateAudioLevel(self.meter.read())
+            }
+        }
+        liveTimer = Timer.scheduledTimer(withTimeInterval: Self.liveCadence, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.decodeLiveWindow()
+            }
+        }
     }
 
     private func invalidateTimers() {
         silenceTimer?.invalidate(); silenceTimer = nil
         clockTimer?.invalidate(); clockTimer = nil
+        meterTimer?.invalidate(); meterTimer = nil
+        liveTimer?.invalidate(); liveTimer = nil
+    }
+
+    // MARK: - Live sliding-window transcription
+
+    /// Decodes only the seconds of audio that have appeared since the last tick
+    /// and appends them — the live transcript grows monotonically with no repeats.
+    private func decodeLiveWindow() {
+        guard let recorder, let outDir = workingDir,
+              !stopInFlight, self.model.isRecording, !liveInFlight else { return }
+
+        // Small margin so we never read a partially-written frame.
+        let end = max(0, recorder.secondsWritten - 0.3)
+        let start = liveProgress
+        guard end - start > 0.7 else { return }          // not enough new audio yet
+
+        // Snapshot from the in-memory ring (never the still-open WAV file).
+        guard let samples = recorder.slice(from: start, to: end) else { return }
+        let tailURL = outDir.appendingPathComponent("tail.wav")
+        guard writeTailWAV(samples: samples, sampleRate: recorder.sampleRate, to: tailURL) else { return }
+
+        liveInFlight = true
+        let modelName = model.mlxModel
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let json = await Task.detached(priority: .utility) {
+                runMLXWhisper(audio: tailURL, outDir: outDir, model: modelName, outputFormat: "json", wordTimestamps: true)
+            }.value
+            self.liveInFlight = false
+            guard let json, !self.stopInFlight, self.model.isRecording else { return }
+            self.appendSegment(json: json, segmentEnd: end)
+        }
+    }
+
+    private func appendSegment(json: String, segmentEnd: Double) {
+        let words = Self.parseWordTimestamps(json)
+        let segmentText = words.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        guard !segmentText.isEmpty else { return }
+
+        lockedText = lockedText + (lockedText.isEmpty ? "" : " ") + segmentText
+        liveProgress = segmentEnd
+        model.updateLivePreview(finalized: lockedText, volatile: "")
+    }
+
+    private static func parseWordTimestamps(_ json: String) -> [(text: String, end: Double)] {
+        guard let data = json.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let segments = object["segments"] as? [[String: Any]] else { return [] }
+
+        var results: [(String, Double)] = []
+        for segment in segments {
+            if let words = segment["words"] as? [[String: Any]] {
+                for word in words {
+                    guard let text = word["word"] as? String,
+                          let end = word["end"] as? Double else { continue }
+                    results.append((text.trimmingCharacters(in: .whitespaces), end))
+                }
+            } else if let text = segment["text"] as? String {
+                results.append((text.trimmingCharacters(in: .whitespaces),
+                                (segment["end"] as? Double) ?? 0))
+            }
+        }
+        return results
+    }
+
+    /// Writes mono floats to a fresh WAV file and closes it before mlx reads it.
+    private func writeTailWAV(samples: [Float], sampleRate: Double, to url: URL) -> Bool {
+        guard let format = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: sampleRate,
+            channels: 1,
+            interleaved: false
+        ),
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else {
+            return false
+        }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBytes { rawBuffer in
+            guard let base = rawBuffer.bindMemory(to: Float.self).baseAddress else { return }
+            buffer.floatChannelData![0].update(from: base, count: samples.count)
+        }
+        do {
+            var audioFile: AVAudioFile? = try AVAudioFile(forWriting: url, settings: format.settings)
+            try audioFile?.write(from: buffer)
+            audioFile = nil            // finalize the header before mlx_whisper reads the file
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: - Completion
@@ -182,6 +375,9 @@ final class WhisperSession: DictationSessionLike {
             }.value
 
             if let text, !text.isEmpty {
+                // Replace the rolling preview with the authoritative transcript.
+                self.model.finalizedText = text
+                self.model.volatileText = ""
                 self.model.phase = .pasted(text)
                 self.onStopped(text)
             } else {
@@ -425,19 +621,29 @@ extension FileManager {
     }
 }
 
-private func runMLXWhisper(audio: URL, outDir: URL, model: String) -> String? {
+private func runMLXWhisper(
+    audio: URL,
+    outDir: URL,
+    model: String,
+    outputFormat: String = "txt",
+    wordTimestamps: Bool = false
+) -> String? {
     guard FileManager.default.isExecutableFile(atPath: MLXWhisper.consoleScript.path) else {
         return nil
     }
     let process = Process()
     process.executableURL = MLXWhisper.consoleScript
-    process.arguments = [
+    var arguments: [String] = [
         audio.path,
         "--model", model,
-        "--output-format", "txt",
+        "--output-format", outputFormat,
         "--output-dir", outDir.path,
         "--verbose", "False",
     ]
+    if wordTimestamps {
+        arguments.append(contentsOf: ["--word-timestamps", "True"])
+    }
+    process.arguments = arguments
     // First PATH entry is the downloaded static ffmpeg so mlx-whisper never needs Homebrew.
     var environment = ProcessInfo.processInfo.environment
     var paths: [String] = ["/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"]
@@ -455,7 +661,7 @@ private func runMLXWhisper(audio: URL, outDir: URL, model: String) -> String? {
     }
     guard process.terminationStatus == 0 else { return nil }
 
-    let transcriptFile = outDir.appendingPathComponent("record.txt")
+    let transcriptFile = outDir.appendingPathComponent("\(audio.deletingPathExtension().lastPathComponent).\(outputFormat)")
     guard let data = try? Data(contentsOf: transcriptFile) else { return nil }
     return String(data: data, encoding: .utf8)
 }

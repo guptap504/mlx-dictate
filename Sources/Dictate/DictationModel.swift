@@ -24,8 +24,20 @@ final class DictationModel {
     var assetProgress: Double?               // 0...1 while downloading the locale model
 
     var maxDuration: Double = 60
-    var silenceTimeout: Double = 2.0
     var locale = Locale.current
+
+    /// Seconds of quiet before auto-stop; 0 (default) disables auto-stop so the
+    /// session only ends with ⌃⌥D (or the max-duration cap).
+    private static let silenceTimeoutKey = "SilenceStopSeconds"
+    var silenceTimeout: Double {
+        get {
+            guard UserDefaults.standard.object(forKey: Self.silenceTimeoutKey) != nil else { return 0 }
+            return UserDefaults.standard.double(forKey: Self.silenceTimeoutKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.silenceTimeoutKey)
+        }
+    }
 
     // MARK: - Transcription engine
 
@@ -104,6 +116,12 @@ final class DictationModel {
         hasDetectedSpeech = true
     }
     func touchSilence() { /* detection loop drives timer evaluation */ }
+
+    /// Pushes rolling live-preview text (MLX sliding-window mode).
+    func updateLivePreview(finalized: String, volatile: String) {
+        finalizedText = finalized.trimmingCharacters(in: .whitespacesAndNewlines)
+        volatileText = volatile.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     func updateAudioLevel(_ rawLevel: Float) {
         let floor: Double = 0.002
