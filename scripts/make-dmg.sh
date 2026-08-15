@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Build MLX Dictate.app and package it as a drag-to-/Applications DMG.
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
-./build.sh
+./scripts/build.sh
 
 APP="$HOME/Applications/MLX Dictate.app"
 PLIST="$APP/Contents/Info.plist"

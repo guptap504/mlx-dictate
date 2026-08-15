@@ -24,6 +24,134 @@ final class OverlayPanel: NSPanel {
     }
 }
 
+/// Non-activating spinner HUD for Setup MLX Whisper…. A "Details" disclosure
+/// expands a live monospaced log of the commands being run.
+final class SetupProgressWindow: NSPanel {
+    private let detailLabel = NSTextField(labelWithString: "")
+    private let spinner = NSProgressIndicator()
+    private let detailsButton = NSButton()
+    private let logTextView = NSTextView()
+    private let logScroll = NSScrollView()
+
+    private static let headerHeight: CGFloat = 48
+    private static let expandedLogHeight: CGFloat = 230
+    private var isExpanded = false
+
+    init() {
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: Self.headerHeight),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        isFloatingPanel = true
+        level = .floating
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+
+        detailLabel.font = .systemFont(ofSize: 13)
+        detailLabel.lineBreakMode = .byTruncatingTail
+
+        spinner.style = .spinning
+        spinner.controlSize = .regular
+
+        detailsButton.title = "Details ▸"
+        detailsButton.bezelStyle = .inline
+        detailsButton.setButtonType(.momentaryPushIn)
+        detailsButton.isBordered = false
+        detailsButton.font = .systemFont(ofSize: 11)
+        detailsButton.contentTintColor = .secondaryLabelColor
+        detailsButton.target = self
+        detailsButton.action = #selector(toggleDetails)
+
+        logTextView.isEditable = false
+        logTextView.isSelectable = true
+        logTextView.font = .monospacedSystemFont(ofSize: 10.5, weight: .regular)
+        logTextView.textColor = .secondaryLabelColor
+        logTextView.backgroundColor = .clear
+        logTextView.textContainerInset = NSSize(width: 10, height: 8)
+        logTextView.textContainer?.lineFragmentPadding = 0
+
+        logScroll.documentView = logTextView
+        logScroll.hasVerticalScroller = true
+        logScroll.drawsBackground = true
+        logScroll.backgroundColor = NSColor.black.withAlphaComponent(0.22)
+        logScroll.borderType = .noBorder
+        logScroll.hasHorizontalScroller = false
+
+        guard let content = contentView else { return }
+        for view in [spinner, detailLabel, detailsButton, logScroll] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            spinner.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 14),
+            spinner.centerYAnchor.constraint(equalTo: content.topAnchor, constant: Self.headerHeight / 2),
+            spinner.widthAnchor.constraint(equalToConstant: 18),
+            spinner.heightAnchor.constraint(equalToConstant: 18),
+
+            detailLabel.leadingAnchor.constraint(equalTo: spinner.trailingAnchor, constant: 10),
+            detailLabel.centerYAnchor.constraint(equalTo: spinner.centerYAnchor),
+            detailLabel.trailingAnchor.constraint(lessThanOrEqualTo: detailsButton.leadingAnchor, constant: -8),
+
+            detailsButton.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
+            detailsButton.centerYAnchor.constraint(equalTo: spinner.centerYAnchor),
+
+            logScroll.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 10),
+            logScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -10),
+            logScroll.topAnchor.constraint(equalTo: content.topAnchor, constant: Self.headerHeight),
+            logScroll.heightAnchor.constraint(equalToConstant: Self.expandedLogHeight),
+        ])
+        logScroll.isHidden = true
+    }
+
+    func show(_ message: String) {
+        detailLabel.stringValue = message
+        logTextView.string = ""
+        spinner.startAnimation(nil)
+        center()
+        orderFrontRegardless()
+    }
+
+    func setMessage(_ message: String) {
+        detailLabel.stringValue = message
+    }
+
+    func appendDetail(_ line: String) {
+        guard let storage = logTextView.textStorage else { return }
+        guard !storage.string.contains("\(line)\n") else { return }
+        let attributed = NSAttributedString(
+            string: line + "\n",
+            attributes: [.font: logTextView.font ?? .systemFont(ofSize: 10.5)]
+        )
+        storage.append(attributed)
+        logTextView.scrollRangeToVisible(NSRange(location: storage.length, length: 0))
+    }
+
+    func hide() {
+        spinner.stopAnimation(nil)
+        orderOut(nil)
+    }
+
+    @objc private func toggleDetails() {
+        isExpanded.toggle()
+        detailsButton.title = isExpanded ? "Details ▾" : "Details ▸"
+        logScroll.isHidden = !isExpanded
+        let height = isExpanded
+            ? Self.headerHeight + Self.expandedLogHeight
+            : Self.headerHeight
+        var frame = self.frame
+        // Grow downward from the top edge.
+        frame.origin.y += frame.height - height
+        frame.size.height = height
+        setFrame(frame, display: true, animate: true)
+    }
+}
+
 // MARK: - SwiftUI content
 
 struct OverlayView: View {

@@ -3,7 +3,7 @@ import Foundation
 import Speech
 
 /// Lock-protected RMS level shared by the realtime audio tap and the main-actor UI.
-fileprivate final class AudioMeter: @unchecked Sendable {
+final class AudioMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var value: Float = 0
 
@@ -17,6 +17,14 @@ fileprivate final class AudioMeter: @unchecked Sendable {
         return value
     }
 }
+
+/// Common surface for both transcription backends (Apple Speech, MLX Whisper).
+@MainActor
+protocol DictationSessionLike: AnyObject {
+    func finish(commit: Bool)
+}
+
+extension DictationSession: DictationSessionLike {}
 
 /// One dictation run: mic capture → SpeechAnalyzer(DictationTranscriber + SpeechDetector)
 /// → live transcript into `model`. All session control happens on the main actor;
@@ -316,12 +324,19 @@ enum DictateError: LocalizedError {
     case microphoneDenied
     case assetUnavailable
     case noAudioFormat
+    case pythonUnavailable
+    case setupFailed(String, Int32)
 
     var errorDescription: String? {
         switch self {
         case .microphoneDenied: "Microphone access was denied."
         case .assetUnavailable: "The speech model asset could not be obtained."
         case .noAudioFormat: "No compatible audio format exists for the speech analyzer."
+        case .pythonUnavailable:
+            "Python 3.9+ is required for MLX Whisper, but it was not found. "
+            + "Install the Xcode Command Line Tools when prompted, then try again."
+        case .setupFailed(let tool, let code):
+            "\(tool) failed with exit code \(code). Check your network connection and try again."
         }
     }
 }

@@ -28,6 +28,42 @@ final class DictationModel {
     var autoPaste = true
     var locale = Locale.current
 
+    // MARK: - Transcription engine
+
+    enum TranscriptionEngine: String, CaseIterable {
+        case appleSpeech = "appleSpeech"
+        case mlxWhisper = "mlxWhisper"
+
+        var displayName: String {
+            switch self {
+            case .appleSpeech: "Apple Speech (on-device)"
+            case .mlxWhisper: "MLX Whisper (GPU)"
+            }
+        }
+    }
+
+    private static let engineKey = "TranscriptionEngine"
+    private static let mlxModelKey = "MLXWhisperModel"
+
+    var engine: TranscriptionEngine {
+        get {
+            let raw = UserDefaults.standard.string(forKey: Self.engineKey)
+            return TranscriptionEngine(rawValue: raw ?? "") ?? .appleSpeech
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: Self.engineKey)
+        }
+    }
+
+    var mlxModel: String {
+        get {
+            UserDefaults.standard.string(forKey: Self.mlxModelKey) ?? "mlx-community/whisper-turbo"
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.mlxModelKey)
+        }
+    }
+
     private(set) var lastSpeechAt = CFAbsoluteTimeGetCurrent()
     private(set) var hasDetectedSpeech = false
 

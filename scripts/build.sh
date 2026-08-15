@@ -2,9 +2,9 @@
 # Build MLX Dictate.app from the SwiftPM target, generate its icon, ad-hoc
 # code-sign it, and install it in ~/Applications.
 set -euo pipefail
-cd "$(dirname "$0")"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
 
-ROOT="$PWD"
 APP_NAME="MLX Dictate"
 EXECUTABLE="MLXDictate"
 APP="$HOME/Applications/$APP_NAME.app"

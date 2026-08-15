@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static let shared = AppDelegate()
 
     private let model = DictationModel()
-    private var session: DictationSession?
+    private var session: (any DictationSessionLike)?
     private var statusItem: NSStatusItem!
     private var panel: OverlayPanel!
     private var inFlight = false
@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyRef: EventHotKeyRef?
     private var cancelHotKeyRef: EventHotKeyRef?
     private var escMonitor: Any?
+    private var setupProgressWindow: SetupProgressWindow?
 
     // MARK: - Application lifecycle
 
@@ -44,20 +45,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Surface every TCC prompt up front instead of during first dictation.
     private func requestStartupPermissions() {
-        AVCaptureDevice.requestAccess(for: .audio) { _ in }
-        SFSpeechRecognizer.requestAuthorization { status in
-            if status == .denied || status == .restricted {
-                NSLog("[mlx-dictate] speech recognition permission: %d", status.rawValue)
-            }
-        }
+        // TCC calls these completions on a background thread — route through
+        // nonisolated handlers so region-based isolation can't mark them
+        // @MainActor (that mis-inference crashes the reply callback).
+        AVCaptureDevice.requestAccess(for: .audio, completionHandler: Self.micPermissionHandler)
+        SFSpeechRecognizer.requestAuthorization(Self.speechPermissionHandler)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(0.6))
             guard let self, !AXIsProcessTrusted() else { return }
+            guard !UserDefaults.standard.bool(forKey: Self.accessibilityPromptKey) else { return }
             self.promptAccessibility()
         }
     }
 
+    private static let accessibilityPromptKey = "DidShowAccessibilityPrompt"
+
+    private nonisolated static func micPermissionHandler(_ granted: Bool) {
+        if !granted {
+            NSLog("[mlx-dictate] microphone permission denied")
+        }
+    }
+
+    private nonisolated static func speechPermissionHandler(_ status: SFSpeechRecognizerAuthorizationStatus) {
+        if status == .denied || status == .restricted {
+            NSLog("[mlx-dictate] speech recognition permission: %d", status.rawValue)
+        }
+    }
+
     private func promptAccessibility() {
+        UserDefaults.standard.set(true, forKey: Self.accessibilityPromptKey)
         let alert = NSAlert()
         alert.messageText = "MLX Dictate needs Accessibility permission"
         alert.informativeText =
@@ -149,9 +165,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
 
-        let engine = NSMenuItem(title: "Apple Speech • on-device", action: nil, keyEquivalent: "")
-        engine.isEnabled = false
-        menu.addItem(engine)
+        let engineHeader = NSMenuItem(title: "Transcription Engine", action: nil, keyEquivalent: "")
+        engineHeader.isEnabled = false
+        menu.addItem(engineHeader)
+
+        let appleEngine = NSMenuItem(
+            title: DictationModel.TranscriptionEngine.appleSpeech.displayName,
+            action: #selector(useAppleSpeechEngine),
+            keyEquivalent: ""
+        )
+        appleEngine.target = self
+        appleEngine.tag = 20
+        menu.addItem(appleEngine)
+
+        let mlxEngine = NSMenuItem(
+            title: DictationModel.TranscriptionEngine.mlxWhisper.displayName,
+            action: #selector(useMLXWhisperEngine),
+            keyEquivalent: ""
+        )
+        mlxEngine.target = self
+        mlxEngine.tag = 21
+        menu.addItem(mlxEngine)
+
+        let setupMlx = NSMenuItem(title: "Setup MLX Whisper…", action: #selector(setupMlxWhisper), keyEquivalent: "")
+        setupMlx.target = self
+        setupMlx.tag = 22
+        menu.addItem(setupMlx)
 
         menu.addItem(.separator())
 
@@ -190,6 +229,111 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let autoPaste = statusItem.menu?.item(withTag: 12) {
             autoPaste.state = model.autoPaste ? .on : .off
         }
+        if let appleItem = statusItem.menu?.item(withTag: 20) {
+            appleItem.state = model.engine == .appleSpeech ? .on : .off
+        }
+        if let mlxItem = statusItem.menu?.item(withTag: 21) {
+            mlxItem.state = model.engine == .mlxWhisper ? .on : .off
+            let ready = MLXWhisper.prerequisitesAvailable
+            mlxItem.isEnabled = ready
+            mlxItem.title = ready
+                ? DictationModel.TranscriptionEngine.mlxWhisper.displayName
+                : "MLX Whisper (GPU) — setup required"
+        }
+    }
+
+    @objc private func useAppleSpeechEngine() {
+        model.engine = .appleSpeech
+        updateStatusUI()
+    }
+    @objc private func useMLXWhisperEngine() {
+        guard MLXWhisper.prerequisitesAvailable else {
+            setupMlxWhisper()
+            return
+        }
+        model.engine = .mlxWhisper
+        updateStatusUI()
+    }
+
+    @objc private func setupMlxWhisper() {
+        presentAlert(
+            title: "Set up MLX Whisper?",
+            message: "One-time setup. It downloads ffmpeg (~19 MB), creates a private Python environment, and installs mlx-whisper (a few hundred MB). The Whisper model (~1.6 GB) downloads on your first dictation. No command line needed.",
+            buttons: ["Set Up", "Cancel"]
+        ) { [weak self] go in
+            guard go else { return }
+            self?.runMlxWhisperSetup()
+        }
+    }
+
+    private func runMlxWhisperSetup() {
+        let progressWindow = SetupProgressWindow()
+        progressWindow.show("Starting…")
+        setupProgressWindow = progressWindow
+
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let app = self
+            do {
+                try await MLXWhisper.setup(
+                    progress: { message in
+                        Task { @MainActor in app?.updateSetupProgress(message) }
+                    },
+                    detail: { line in
+                        Task { @MainActor in app?.setupProgressWindow?.appendDetail(line) }
+                    }
+                )
+                await MainActor.run {
+                    app?.finishMlxSetup(success: true, message: nil)
+                }
+            } catch {
+                await MainActor.run {
+                    app?.finishMlxSetup(success: false, message: error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func updateSetupProgress(_ message: String) {
+        setupProgressWindow?.setMessage(message)
+    }
+
+    private func finishMlxSetup(success: Bool, message: String?) {
+        setupProgressWindow?.hide()
+        setupProgressWindow = nil
+        updateStatusUI()
+        if success {
+            presentAlert(
+                title: "MLX Whisper is ready",
+                message: "Choose the MLX Whisper engine in the menu and dictate. The model downloads on first use.",
+                completion: { _ in }
+            )
+        } else {
+            presentAlert(
+                title: "MLX Whisper setup failed",
+                message: message ?? "Unknown error.",
+                completion: { _ in }
+            )
+        }
+    }
+
+    private func presentAlert(
+        title: String,
+        message: String,
+        buttons: [String] = ["OK"],
+        completion: @escaping @MainActor (Bool) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        for (index, button) in buttons.enumerated() {
+            alert.addButton(withTitle: button)
+            if index > 0 {
+                alert.buttons[index].keyEquivalent = "\u{1B}"   // Esc = cancel
+            }
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        let first = alert.runModal() == .alertFirstButtonReturn
+        completion(first)
     }
 
     @objc private func toggleAction() { toggleDictation() }
@@ -300,8 +444,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                self.session = try await DictationSession.start(model: model) { [weak self] text in
-                    self?.sessionDidFinish(text: text)
+                if model.engine == .mlxWhisper {
+                    guard MLXWhisper.prerequisitesAvailable else {
+                        self.inFlight = false
+                        self.model.phase = .failed(
+                            "MLX Whisper isn't ready — run Setup MLX Whisper… from the menu bar first."
+                        )
+                        self.presentOverlay()
+                        self.updateStatusUI()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                            MainActor.assumeIsolated {
+                                self.dismissOverlay()
+                                self.model.reset()
+                                self.updateStatusUI()
+                            }
+                        }
+                        return
+                    }
+                    self.session = try await WhisperSession.start(model: model) { [weak self] text in
+                        self?.sessionDidFinish(text: text)
+                    }
+                } else {
+                    self.session = try await DictationSession.start(model: model) { [weak self] text in
+                        self?.sessionDidFinish(text: text)
+                    }
                 }
                 self.inFlight = false
                 self.updateStatusUI()
