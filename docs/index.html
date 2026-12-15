@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MLX Dictate — On-Device Voice Dictation for macOS Tahoe</title>
+  <meta
+    name="description"
+    content="Native menu bar voice dictation for macOS 26 Tahoe. Press ⌃⌥D anywhere, review your live waveform transcript in a non-activating HUD, and paste with ⌘V. Dual Apple Speech & MLX Whisper GPU engines. 100% offline, zero Accessibility permissions."
+  />
+  <meta name="theme-color" content="#06080d" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MLX Dictate — Bare-Metal Voice Dictation for macOS" />
+  <meta
+    property="og:description"
+    content="Press ⌃⌥D anywhere, speak, and paste with ⌘V. On-device Apple Speech + 1-click MLX Whisper GPU engine. Audio never leaves your Mac."
+  />
+  <meta property="og:url" content="https://guptap504.github.io/mlx-dictate/" />
+  <meta property="og:image" content="https://guptap504.github.io/mlx-dictate/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MLX Dictate — On-Device Voice Dictation for macOS" />
+  <meta
+    name="twitter:description"
+    content="540 KB native Swift menu bar app. Apple SpeechAnalyzer + 1-click MLX Whisper GPU. Zero cloud, zero Accessibility permissions."
+  />
+  <meta name="twitter:image" content="https://guptap504.github.io/mlx-dictate/og-card.png" />
+
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-grain" aria-hidden="true"></div>
+  <div class="acoustic-grid" aria-hidden="true"></div>
+
+  <!-- Sticky Header -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#" class="brand" aria-label="MLX Dictate Home">
+        <img src="./favicon.svg" alt="MLX Dictate Icon" class="brand-icon" width="34" height="34" />
+        <span>MLX Dictate</span>
+        <span class="version-pill">v0.4.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#workflow">Workflow</a>
+        <a href="#engines">Dual Engines</a>
+        <a href="#privacy">Zero-TCC Privacy</a>
+        <a href="#build">Build &amp; Source</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a
+          href="https://github.com/guptap504/mlx-dictate"
+          class="btn btn-ghost"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <a
+          href="https://github.com/guptap504/mlx-dictate/releases/download/v0.4.0/MLX-Dictate-0.4.0.dmg"
+          class="btn btn-primary"
+        >
+          <span>Download DMG</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <!-- Left Editorial Pitch -->
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>On-Device macOS 26 Tahoe Dictation</span>
+          </div>
+
+          <h1 class="hero-title">
+            Speak anywhere.<br />
+            <em>Audio never leaves</em><br />
+            your Mac.
+          </h1>
+
+          <p class="hero-lead">
+            Press <strong>⌃⌥D</strong> in any app, watch your words crystallize in a non-activating floating HUD, and paste with <strong>⌘V</strong> wherever your cursor already sits. Powered by native <strong>Apple Speech</strong> and optional one-click <strong>MLX Whisper GPU</strong>.
+          </p>
+
+          <div class="chord-equation" aria-label="Keyboard workflow">
+            <button type="button" class="chord-step" id="trigger-chord-btn" title="Click or press Ctrl+Option+D to test live">
+              <span class="kbd-cluster">
+                <kbd class="keycap" id="key-ctrl">⌃</kbd>
+                <kbd class="keycap" id="key-opt">⌥</kbd>
+                <kbd class="keycap" id="key-d">D</kbd>
+              </span>
+              <span>Summon &amp; stop</span>
+            </button>
+            <span class="chord-arrow">→</span>
+            <span class="chord-step">
+              <span>Review live</span>
+            </span>
+            <span class="chord-arrow">→</span>
+            <span class="chord-step">
+              <span class="kbd-cluster">
+                <kbd class="keycap" id="key-cmd">⌘</kbd>
+                <kbd class="keycap" id="key-v">V</kbd>
+              </span>
+              <span>Paste</span>
+            </span>
+          </div>
+
+          <div class="hero-cta-row">
+            <a
+              href="https://github.com/guptap504/mlx-dictate/releases/download/v0.4.0/MLX-Dictate-0.4.0.dmg"
+              class="btn btn-primary btn-lg"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Download DMG · 540 KB</span>
+            </a>
+            <a
+              href="https://github.com/guptap504/mlx-dictate/releases"
+              class="btn btn-ghost btn-lg"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>All Releases</span>
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span>macOS 26 (Tahoe)+</span>
+            <span class="sep">·</span>
+            <span>Apple Silicon &amp; Intel</span>
+            <span class="sep">·</span>
+            <span>Zero Accessibility Permission</span>
+            <span class="sep">·</span>
+            <span>MIT License</span>
+          </div>
+        </div>
+
+        <!-- Right Interactive macOS Tahoe HUD Simulator -->
+        <div class="stage-wrap">
+          <div class="stage-glow" aria-hidden="true"></div>
+
+          <div class="macos-screen" role="region" aria-label="Interactive MLX Dictate macOS HUD simulator">
+            <!-- macOS Status Bar -->
+            <div class="macos-menubar">
+              <div class="menubar-left">
+                <span class="apple-glyph" aria-hidden="true"></span>
+                <span class="menubar-app-name" id="menubar-app-name">Cursor</span>
+                <span class="menubar-item-dim">File</span>
+                <span class="menubar-item-dim">Edit</span>
+                <span class="menubar-item-dim">Selection</span>
+              </div>
+              <div class="menubar-right">
+                <button
+                  type="button"
+                  class="statusitem-btn"
+                  id="statusitem-btn"
+                  aria-expanded="false"
+                  aria-controls="macos-dropdown"
+                  title="Click to inspect the MLX Dictate menu bar"
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V21h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-3.07A7 7 0 0 1 5 11a1 1 0 1 1 2 0 5 5 0 0 0 10 0Z"/>
+                  </svg>
+                  <span id="statusitem-label">MLX Dictate</span>
+                  <span aria-hidden="true">▾</span>
+                </button>
+                <span class="menubar-clock" id="menubar-clock">Tue 2:07 PM</span>
+              </div>
+
+              <!-- Authentic NSMenu Dropdown (AppDelegate.swift) -->
+              <div class="macos-dropdown" id="macos-dropdown" hidden>
+                <button type="button" class="menu-row" id="menu-toggle-dictation">
+                  <span class="menu-row-left">
+                    <span class="menu-toggle-text">Start Dictation</span>
+                  </span>
+                  <span class="menu-shortcut">⌃⌥D</span>
+                </button>
+                <button type="button" class="menu-row" id="menu-cancel-dictation" disabled>
+                  <span class="menu-row-left">Cancel</span>
+                  <span class="menu-shortcut">⌃⌥X / Esc</span>
+                </button>
+                <div class="menu-sep"></div>
+                <div class="menu-section-label">Transcription Engine</div>
+                <button type="button" class="menu-row" id="menu-engine-apple">
+                  <span class="menu-row-left">
+                    <span class="menu-check" id="check-apple">✓</span>
+                    <span>Apple Speech (on-device)</span>
+                  </span>
+                </button>
+                <button type="button" class="menu-row" id="menu-engine-mlx">
+                  <span class="menu-row-left">
+                    <span class="menu-check" id="check-mlx"></span>
+                    <span>MLX Whisper (GPU)</span>
+                  </span>
+                </button>
+                <div class="menu-sep"></div>
+                <a href="#engines" class="menu-row">
+                  <span class="menu-row-left">
+                    <span class="menu-check"></span>
+                    <span>Whisper Model</span>
+                  </span>
+                  <span class="menu-shortcut">Turbo ▸</span>
+                </a>
+                <a href="#engines" class="menu-row">
+                  <span class="menu-row-left">
+                    <span class="menu-check"></span>
+                    <span>Auto-stop After Silence</span>
+                  </span>
+                  <span class="menu-shortcut">▸</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Desktop Stage -->
+            <div class="macos-desktop">
+              <!-- Pixel-Authentic OverlayPanel (Overlay.swift: 390pt wide, ultraThinMaterial) -->
+              <div class="dictate-hud" id="dictate-hud" data-phase="listening">
+                <div class="hud-top">
+                  <span class="hud-indicator" aria-hidden="true"></span>
+                  <span class="hud-status" id="hud-status">Listening…  speak naturally</span>
+                  <canvas
+                    id="hud-waveform"
+                    class="hud-waveform"
+                    width="84"
+                    height="22"
+                    aria-hidden="true"
+                  ></canvas>
+                  <span class="hud-timer" id="hud-timer">0.0s</span>
+                </div>
+
+                <div class="hud-transcript" id="hud-transcript" aria-live="polite">
+                  <span class="hud-placeholder">Speak now…</span>
+                </div>
+
+                <div class="hud-bottom">
+                  <span class="hud-hints">⌃⌥D stop  ·  ⌃⌥X cancel  ·  ⌘V paste</span>
+                  <div class="hud-btns">
+                    <button type="button" class="hud-btn" id="hud-cancel-btn">Cancel</button>
+                    <button type="button" class="hud-btn hud-btn-primary" id="hud-done-btn">Done</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Still-Focused Frontmost Application Window -->
+              <div class="focused-editor">
+                <div class="editor-titlebar">
+                  <div class="traffic-lights" aria-hidden="true">
+                    <span class="tl tl-red"></span>
+                    <span class="tl tl-yellow"></span>
+                    <span class="tl tl-green"></span>
+                  </div>
+                  <span id="editor-window-title">Cursor — WhisperSession.swift</span>
+                  <span class="focus-badge">● Keeps Focus</span>
+                </div>
+
+                <div class="editor-body">
+                  <div class="editor-context-line" id="editor-context-line">// PR #14 review comment — line 261</div>
+                  <div>
+                    <span id="editor-prefix">&gt; </span><span class="editor-pasted-target" id="editor-pasted-target"></span><span class="editor-caret" aria-hidden="true"></span><span id="editor-suffix"></span>
+                  </div>
+                </div>
+
+                <div class="editor-footer-bar">
+                  <span id="clipboard-status">Frontmost window stays focused while HUD floats</span>
+                  <button type="button" class="paste-now-btn" id="paste-now-btn" disabled>
+                    <span>Paste</span>
+                    <span>⌘V</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Scenario & Live Mic Deck -->
+          <div class="stage-controls">
+            <div class="scenario-pills" role="group" aria-label="Sample dictation prompts">
+              <span class="scenario-label">Demo:</span>
+              <button type="button" class="pill-btn active" data-scenario="review">PR Review</button>
+              <button type="button" class="pill-btn" data-scenario="swift">Swift Docstring</button>
+              <button type="button" class="pill-btn" data-scenario="terminal">Git Commit</button>
+            </div>
+            <button type="button" class="mic-toggle-btn" id="mic-toggle-btn">
+              ◉ Test Live Mic Waveform
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engineering Telemetry Strip -->
+    <div class="telemetry-strip">
+      <div class="container telemetry-grid">
+        <div class="telemetry-cell">
+          <span class="telemetry-val">540 KB</span>
+          <span class="telemetry-label">Native Swift 6.2 DMG — zero Electron</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-val">0 Cloud Calls</span>
+          <span class="telemetry-label">100% on-device CPU / Neural Engine / GPU</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-val">Zero TCC Hacks</span>
+          <span class="telemetry-label">No Accessibility or keylogging permissions</span>
+        </div>
+        <div class="telemetry-cell">
+          <span class="telemetry-val">2 Engines</span>
+          <span class="telemetry-label">Apple SpeechAnalyzer + MLX Whisper GPU</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Beat Workflow Section -->
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">01 // Acoustic Workflow</span>
+          <h2 class="section-title">
+            Review before you paste.<br />
+            <em>Never lose window focus.</em>
+          </h2>
+          <p class="section-desc">
+            Most dictation tools hijack your active cursor with synthetic keystrokes or steal window focus when an overlay appears. MLX Dictate floats a borderless, non-activating <code>NSPanel</code> above full-screen apps and Spaces, then delivers clean text straight to <code>NSPasteboard</code>.
+          </p>
+        </div>
+
+        <div class="workflow-grid">
+          <article class="step-card reveal">
+            <div>
+              <div class="step-num">
+                <span>STEP 01</span>
+                <span class="kbd-cluster">
+                  <kbd class="keycap">⌃</kbd>
+                  <kbd class="keycap">⌥</kbd>
+                  <kbd class="keycap">D</kbd>
+                </span>
+              </div>
+              <h3>Summon from anywhere</h3>
+              <p>
+                Registered via Carbon’s permission-free <code>RegisterEventHotKey</code>. Lives quietly in the macOS menu bar with <code>LSUIElement</code> — no Dock clutter, works across all Spaces and full-screen apps.
+              </p>
+            </div>
+            <div class="step-detail">
+              <span>Cancel anytime</span>
+              <code>⌃⌥X or Esc</code>
+            </div>
+          </article>
+
+          <article class="step-card reveal">
+            <div>
+              <div class="step-num">
+                <span>STEP 02</span>
+                <span>16-BAR RMS HUD</span>
+              </div>
+              <h3>Watch words lock in live</h3>
+              <p>
+                Real-time audio RMS drives a 16-bar cyan &amp; mint waveform while progressive transcription streams in — finalized clauses in crisp white, in-flight words in soft slate, auto-expanding up to 8 lines.
+              </p>
+            </div>
+            <div class="step-detail">
+              <span>Silence auto-stop</span>
+              <code>Off · 3s · 5s · 10s · 15s</code>
+            </div>
+          </article>
+
+          <article class="step-card reveal">
+            <div>
+              <div class="step-num">
+                <span>STEP 03</span>
+                <span class="kbd-cluster">
+                  <kbd class="keycap">⌘</kbd>
+                  <kbd class="keycap">V</kbd>
+                </span>
+              </div>
+              <h3>Paste with total control</h3>
+              <p>
+                Press <code>⌃⌥D</code> again (or pause on silence) to commit to the clipboard. Because your editor, terminal, or browser never lost focus, a single <code>⌘V</code> drops your words right where you left off.
+              </p>
+            </div>
+            <div class="step-detail">
+              <span>Missed a paste?</span>
+              <code>Menu → Copy Last Transcript</code>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual Engines Section -->
+    <section class="section" id="engines">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">02 // Dual On-Device Silicon Engines</span>
+          <h2 class="section-title">
+            Instant Apple Speech.<br />
+            <em>One-click MLX Whisper GPU.</em>
+          </h2>
+          <p class="section-desc">
+            Start dictating out of the box with macOS Tahoe’s native <code>SpeechAnalyzer</code>, or switch to GPU-accelerated OpenAI Whisper via Apple’s MLX framework — installed cleanly from the menu bar without ever opening Terminal.
+          </p>
+        </div>
+
+        <div class="engines-layout">
+          <!-- Engine 1: Apple Speech -->
+          <article class="engine-card reveal">
+            <div>
+              <div class="engine-badge-row">
+                <span class="engine-tag">Default Engine</span>
+                <span class="version-pill">Zero Setup</span>
+              </div>
+              <h3>Apple SpeechAnalyzer</h3>
+              <p>
+                Built directly on macOS 26’s actor-isolated <code>SpeechAnalyzer</code>, <code>DictationTranscriber</code> (<code>.progressiveLongDictation</code>), and <code>SpeechDetector</code>.
+              </p>
+              <ul class="engine-specs">
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>Zero extra downloads</strong> when your locale asset is present; auto-manages assets via <code>AssetInventory</code> with an inline HUD progress bar.</span>
+                </li>
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>Ultra-low latency progressive streaming</strong> — lock-protected <code>AVAudioConverter</code> bridge feeds audio buffers straight from the real-time render thread.</span>
+                </li>
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>Featherweight battery footprint</strong> running natively on the Apple Neural Engine.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="step-detail">
+              <span>Pipeline</span>
+              <code>AVAudioEngine → SpeechAnalyzer</code>
+            </div>
+          </article>
+
+          <!-- Engine 2: MLX Whisper GPU -->
+          <article class="engine-card mlx-featured reveal">
+            <div>
+              <div class="engine-badge-row">
+                <span class="engine-tag gpu">Apple Silicon GPU</span>
+                <span class="version-pill">No Terminal Needed</span>
+              </div>
+              <h3>MLX Whisper</h3>
+              <p>
+                Multilingual, technical-jargon-savvy Whisper running locally on your Mac’s GPU via <code>mlx-whisper</code> — complete with a rolling 1.5s sliding-window live preview from an in-memory mono ring buffer.
+              </p>
+              <ul class="engine-specs">
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>1-Click Menu Bar Installer:</strong> <code>Menu → Setup MLX Whisper…</code> fetches a static LGPL <code>ffmpeg</code>, builds a private Python venv in <code>~/.mlx-dictate/</code>, and pre-caches your chosen model.</span>
+                </li>
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>No Homebrew or Python wrestling:</strong> completely isolated from your system environment, with 1-click <code>Remove MLX Whisper…</code> uninstall.</span>
+                </li>
+                <li>
+                  <span class="spec-bullet">▸</span>
+                  <span><strong>Monotonic live ring preview + full GPU pass:</strong> slices new audio every 1.5s with word timestamps while you speak, then finalizes with an authoritative utterance pass.</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Interactive Replica of SetupProgressWindow (Overlay.swift) -->
+            <div class="setup-hud-replica">
+              <div class="setup-hud-bar">
+                <div class="setup-hud-left">
+                  <span class="setup-check-dot" aria-hidden="true">✓</span>
+                  <span>Setup MLX Whisper — isolated in <code>~/.mlx-dictate</code></span>
+                </div>
+                <button
+                  type="button"
+                  class="details-disclosure-btn"
+                  id="details-disclosure-btn"
+                  aria-expanded="false"
+                  aria-controls="setup-hud-log"
+                >
+                  Details ▸
+                </button>
+              </div>
+              <div class="setup-hud-log" id="setup-hud-log" hidden>
+                <div class="log-dim"># Exact commands executed by Menu → Setup MLX Whisper…</div>
+                <div class="log-cmd">$ mkdir -p ~/.mlx-dictate/bin</div>
+                <div class="log-cmd">$ curl -fSL -o ~/.mlx-dictate/bin/ffmpeg-arm64.gz https://github.com/eugeneware/ffmpeg-static/...</div>
+                <div class="log-cmd">$ python3 -m venv ~/.mlx-dictate/mlx-whisper</div>
+                <div class="log-cmd">$ ~/.mlx-dictate/mlx-whisper/bin/python -m pip install mlx-whisper</div>
+                <div class="log-cmd">$ snapshot_download('mlx-community/whisper-turbo')</div>
+                <div class="log-ok">✓ Ready — first dictation starts immediately</div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- 4 Selectable Quantized MLX Models -->
+        <div class="models-strip reveal">
+          <div class="models-strip-head">
+            <h4>Switchable MLX Whisper Models (Menu → Whisper Model)</h4>
+            <span>Cached in ~/.cache/huggingface/hub</span>
+          </div>
+          <div class="models-grid">
+            <div class="model-chip recommended">
+              <div class="model-chip-top">
+                <span class="model-name">Whisper Turbo</span>
+                <span class="model-pill">Recommended</span>
+              </div>
+              <span class="model-repo">mlx-community/whisper-turbo</span>
+              <div class="model-bars">
+                <div class="bar-row">
+                  <span>Speed</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 95%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <span>Accuracy</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 90%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-chip">
+              <div class="model-chip-top">
+                <span class="model-name">Whisper Large v3</span>
+                <span class="model-pill">Max Precision</span>
+              </div>
+              <span class="model-repo">mlx-community/whisper-large-v3</span>
+              <div class="model-bars">
+                <div class="bar-row">
+                  <span>Speed</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 68%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <span>Accuracy</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 99%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-chip">
+              <div class="model-chip-top">
+                <span class="model-name">Whisper Medium</span>
+                <span class="model-pill">Balanced</span>
+              </div>
+              <span class="model-repo">mlx-community/whisper-medium</span>
+              <div class="model-bars">
+                <div class="bar-row">
+                  <span>Speed</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 80%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <span>Accuracy</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 86%"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="model-chip">
+              <div class="model-chip-top">
+                <span class="model-name">Whisper Small</span>
+                <span class="model-pill">Lightweight</span>
+              </div>
+              <span class="model-repo">mlx-community/whisper-small</span>
+              <div class="model-bars">
+                <div class="bar-row">
+                  <span>Speed</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 98%"></div></div>
+                </div>
+                <div class="bar-row">
+                  <span>Accuracy</span>
+                  <div class="bar-track"><div class="bar-fill" style="width: 76%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zero-TCC Privacy & Security Section -->
+    <section class="section" id="privacy">
+      <div class="container privacy-grid">
+        <div class="reveal">
+          <span class="section-kicker">03 // Least-Privilege Security</span>
+          <h2 class="section-title">
+            Why <em>zero Accessibility</em><br />
+            permission matters.
+          </h2>
+          <p class="section-desc">
+            To auto-paste text, typical macOS dictation utilities demand <strong>Accessibility</strong> or <strong>Input Monitoring</strong> access in System Settings — an all-or-nothing grant capable of reading every keystroke and controlling every window on your Mac.
+          </p>
+          <div class="privacy-callout">
+            MLX Dictate refuses that trade-off. Global hotkeys use Carbon’s <code>RegisterEventHotKey</code>, the floating HUD uses <code>.nonactivatingPanel</code>, and finished transcripts go to <code>NSPasteboard.general</code> — all <strong>100% permission-free</strong>.
+          </div>
+        </div>
+
+        <div class="permission-table reveal" aria-label="macOS Permission Footprint">
+          <div class="perm-row perm-head">
+            <span>System Capability</span>
+            <span style="justify-self: end">MLX Dictate Footprint</span>
+          </div>
+          <div class="perm-row">
+            <div>
+              <div class="perm-title">Accessibility / Keystroke Injection</div>
+              <div class="perm-sub">System-wide UI control &amp; synthetic key events</div>
+            </div>
+            <span class="perm-status zero">Never Requested</span>
+          </div>
+          <div class="perm-row">
+            <div>
+              <div class="perm-title">Input Monitoring</div>
+              <div class="perm-sub">Background keylogging across applications</div>
+            </div>
+            <span class="perm-status zero">Never Requested</span>
+          </div>
+          <div class="perm-row">
+            <div>
+              <div class="perm-title">Cloud Audio / Telemetry</div>
+              <div class="perm-sub">Accounts, API keys, or remote servers</div>
+            </div>
+            <span class="perm-status zero">Zero Network Audio</span>
+          </div>
+          <div class="perm-row">
+            <div>
+              <div class="perm-title">Microphone &amp; On-Device Speech</div>
+              <div class="perm-sub">Standard macOS TCC prompts on first launch</div>
+            </div>
+            <span class="perm-status local">Local Capture Only</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Build From Source & Architecture -->
+    <section class="section" id="build">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">04 // Pure Swift 6.2 Architecture</span>
+          <h2 class="section-title">
+            Six Swift files.<br />
+            <em>Zero external packages.</em>
+          </h2>
+          <p class="section-desc">
+            Auditable in a single coffee break. Built strictly with Apple system frameworks (<code>AppKit</code>, <code>SwiftUI</code>, <code>Speech</code>, <code>AVFoundation</code>, <code>Carbon</code>) and SwiftPM.
+          </p>
+        </div>
+
+        <div class="build-grid">
+          <div class="terminal-card reveal">
+            <div class="terminal-header">
+              <span>zsh — ~/Software/mlx-dictate</span>
+              <button type="button" class="copy-code-btn" id="copy-build-btn">Copy Commands</button>
+            </div>
+            <pre class="terminal-pre"><code><span class="comment"># Clone, compile release bundle, ad-hoc sign &amp; install to ~/Applications</span>
+<span class="prompt">$ </span>git clone https://github.com/guptap504/mlx-dictate.git
+<span class="prompt">$ </span>cd mlx-dictate
+<span class="prompt">$ </span>./scripts/build.sh --run
+
+<span class="comment"># Package a distributable drag-to-/Applications DMG</span>
+<span class="prompt">$ </span>./scripts/make-dmg.sh
+
+<span class="comment"># Headless 4-second mic → SpeechAnalyzer pipeline diagnostic</span>
+<span class="prompt">$ </span>~/Applications/MLX\ Dictate.app/Contents/MacOS/MLXDictate --selftest 4</code></pre>
+          </div>
+
+          <div class="source-tree-card reveal">
+            <div>
+              <h3>Inside <code>Sources/Dictate/</code></h3>
+              <p style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px;">
+                Strict Swift 6 concurrency isolation keeps audio render taps lock-protected and off <code>@MainActor</code>.
+              </p>
+              <ul class="file-list">
+                <li>
+                  <span class="file-name">AppDelegate.swift</span>
+                  <span class="file-role">Menu bar item, Carbon hotkeys (⌃⌥D / ⌃⌥X), pasteboard &amp; 1-click setup alerts</span>
+                </li>
+                <li>
+                  <span class="file-name">Overlay.swift</span>
+                  <span class="file-role">Non-activating NSPanel HUD, 16-bar Canvas waveform &amp; expandable setup log</span>
+                </li>
+                <li>
+                  <span class="file-name">DictationSession.swift</span>
+                  <span class="file-role">Real-time AVAudioConverter bridge into SpeechAnalyzer &amp; SpeechDetector</span>
+                </li>
+                <li>
+                  <span class="file-name">WhisperSession.swift</span>
+                  <span class="file-role">Lock-free mono ring buffer, 1.5s live Whisper slicing &amp; ~/.mlx-dictate runtime</span>
+                </li>
+                <li>
+                  <span class="file-name">DictationModel.swift</span>
+                  <span class="file-role">@Observable phase machine, smoothed RMS audio meter &amp; UserDefaults state</span>
+                </li>
+                <li>
+                  <span class="file-name">main.swift</span>
+                  <span class="file-role">Accessory NSApplication entry point (no Dock icon)</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Download CTA Banner -->
+    <div class="container">
+      <section class="download-banner reveal" aria-label="Download MLX Dictate">
+        <div class="download-banner-copy">
+          <h2>Ready in ten seconds.</h2>
+          <p>
+            Download the DMG, drag <strong>MLX Dictate</strong> into <code>/Applications</code>, grant Microphone &amp; Speech Recognition on first launch, and press <strong>⌃⌥D</strong> anywhere.
+          </p>
+          <div class="checksum-line">
+            <span>SHA-256 (v0.4.0 DMG):</span> 8227529c8474db75e6ad2e0f967a508ee65cfc2fdf75929de3e46acc3063e214
+          </div>
+        </div>
+        <div class="download-banner-actions">
+          <a
+            href="https://github.com/guptap504/mlx-dictate/releases/download/v0.4.0/MLX-Dictate-0.4.0.dmg"
+            class="btn btn-primary btn-lg"
+          >
+            <span>Download MLX-Dictate-0.4.0.dmg</span>
+          </a>
+          <a
+            href="https://github.com/guptap504/mlx-dictate"
+            class="btn btn-ghost btn-lg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>View Source on GitHub</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>MLX Dictate</strong> · MIT License · App icon uses a CC0 microphone silhouette from
+        <a href="https://www.svgrepo.com/svg/68253/voice-message-microphone" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">SVG Repo</a>.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/guptap504/mlx-dictate" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/guptap504/mlx-dictate/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/guptap504/mlx-dictate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://github.com/guptap504/mlx-dictate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
