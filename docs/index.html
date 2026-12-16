@@ -3,40 +3,198 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MLX Dictate — On-Device Voice Dictation for macOS Tahoe</title>
+  <title>MLX Dictate | Offline macOS Voice Dictation &amp; MLX Whisper</title>
   <meta
     name="description"
-    content="Native menu bar voice dictation for macOS 26 Tahoe. Press ⌃⌥D anywhere, review your live waveform transcript in a non-activating HUD, and paste with ⌘V. Dual Apple Speech & MLX Whisper GPU engines. 100% offline, zero Accessibility permissions."
+    content="Free, open-source offline voice dictation for macOS. Powered by Apple Speech and 1-click MLX Whisper GPU. Zero cloud, no Accessibility permissions. 540 KB DMG."
   />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="Prashant Gupta" />
   <meta name="theme-color" content="#06080d" />
+
+  <link rel="canonical" href="https://prashgu.pt/mlx-dictate/" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="MLX Dictate — Bare-Metal Voice Dictation for macOS" />
+  <meta property="og:site_name" content="Prashant Gupta" />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="MLX Dictate | Offline macOS Voice Dictation &amp; MLX Whisper" />
   <meta
     property="og:description"
-    content="Press ⌃⌥D anywhere, speak, and paste with ⌘V. On-device Apple Speech + 1-click MLX Whisper GPU engine. Audio never leaves your Mac."
+    content="Free, open-source offline voice dictation for macOS. Summon from any app, review live waveform transcripts, and paste cleanly. Audio never leaves your Mac."
   />
-  <meta property="og:url" content="https://guptap504.github.io/mlx-dictate/" />
-  <meta property="og:image" content="https://guptap504.github.io/mlx-dictate/og-card.png" />
+  <meta property="og:url" content="https://prashgu.pt/mlx-dictate/" />
+  <meta property="og:image" content="https://prashgu.pt/mlx-dictate/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta
+    property="og:image:alt"
+    content="MLX Dictate floating waveform HUD for offline macOS voice dictation with Apple Speech and MLX Whisper GPU"
+  />
+
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MLX Dictate — On-Device Voice Dictation for macOS" />
+  <meta name="twitter:title" content="MLX Dictate | Offline macOS Voice Dictation &amp; MLX Whisper" />
   <meta
     name="twitter:description"
-    content="540 KB native Swift menu bar app. Apple SpeechAnalyzer + 1-click MLX Whisper GPU. Zero cloud, zero Accessibility permissions."
+    content="540 KB native Swift menu bar app for macOS. Apple SpeechAnalyzer + 1-click MLX Whisper GPU. Zero cloud, zero Accessibility permissions."
   />
-  <meta name="twitter:image" content="https://guptap504.github.io/mlx-dictate/og-card.png" />
+  <meta name="twitter:image" content="https://prashgu.pt/mlx-dictate/og-card.png" />
+  <meta
+    name="twitter:image:alt"
+    content="MLX Dictate floating waveform HUD for offline macOS voice dictation"
+  />
 
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+  <script>
+    document.documentElement.classList.add('js');
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    media="print"
+    onload="this.media='all'"
   />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
+
   <link rel="stylesheet" href="./styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://prashgu.pt/mlx-dictate/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Prashant Gupta",
+            "item": "https://prashgu.pt/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "MLX Dictate",
+            "item": "https://prashgu.pt/mlx-dictate/"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://prashgu.pt/mlx-dictate/#webpage",
+        "url": "https://prashgu.pt/mlx-dictate/",
+        "name": "MLX Dictate | Offline macOS Voice Dictation & MLX Whisper",
+        "description": "Free, open-source offline voice dictation for macOS. Powered by Apple Speech and 1-click MLX Whisper GPU. Zero cloud, no Accessibility permissions. 540 KB DMG.",
+        "inLanguage": "en",
+        "isPartOf": {
+          "@id": "https://prashgu.pt/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://prashgu.pt/mlx-dictate/#breadcrumb"
+        },
+        "mainEntity": {
+          "@id": "https://prashgu.pt/mlx-dictate/#app"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://prashgu.pt/mlx-dictate/#app",
+        "name": "MLX Dictate",
+        "url": "https://prashgu.pt/mlx-dictate/",
+        "sameAs": "https://github.com/guptap504/mlx-dictate",
+        "downloadUrl": "https://github.com/guptap504/mlx-dictate/releases/download/v0.4.0/MLX-Dictate-0.4.0.dmg",
+        "installUrl": "https://github.com/guptap504/mlx-dictate/releases/latest",
+        "image": "https://prashgu.pt/mlx-dictate/og-card.png",
+        "screenshot": "https://prashgu.pt/mlx-dictate/og-card.png",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "macOS 26+",
+        "softwareVersion": "0.4.0",
+        "fileSize": "540 KB",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "description": "Native Swift menu bar voice dictation for macOS 26 Tahoe powered by on-device Apple SpeechAnalyzer and one-click MLX Whisper GPU transcription.",
+        "featureList": [
+          "On-device Apple SpeechAnalyzer progressive transcription",
+          "One-click MLX Whisper GPU setup without Terminal or Homebrew",
+          "Non-activating floating waveform HUD that preserves frontmost app focus",
+          "Zero Accessibility or Input Monitoring permissions required",
+          "100% offline audio processing under MIT License"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "@id": "https://prashgu.pt/#person",
+          "name": "Prashant Gupta",
+          "url": "https://prashgu.pt/"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://prashgu.pt/mlx-dictate/#faqpage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is MLX Dictate different from macOS built-in dictation?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Built-in macOS dictation injects words directly into the active text field and can cut off mid-thought. MLX Dictate gives you a non-activating review-before-paste floating HUD with a live waveform, optional silence auto-stop (3 to 15 seconds), and one-click switching to GPU-accelerated OpenAI Whisper models via Apple MLX for superior accuracy on technical jargon, code terms, and mixed accents."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does MLX Dictate compare to Superwhisper, MacWhisper, or Wispr Flow?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MLX Dictate is 100% free and open-source (MIT License) with no account, subscription, or cloud audio uploads. Unlike apps that require macOS Accessibility or Input Monitoring permissions to inject synthetic keystrokes, MLX Dictate uses permission-free Carbon hotkeys and copies finished transcripts to NSPasteboard inside a 540 KB native Swift binary."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I open the DMG on first launch if macOS Gatekeeper shows a warning?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because MLX Dictate is open-source and ad-hoc code-signed rather than notarized through a paid certificate, macOS may prompt on first launch. Drag MLX Dictate into /Applications, try opening it once, then go to System Settings > Privacy & Security and click Open Anyway (or build and sign locally in seconds with ./scripts/build.sh --run)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much disk space does MLX Whisper use, and how do I uninstall it?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The default Apple Speech engine uses zero extra disk space when your macOS locale model is already present. If you enable MLX Whisper from the menu bar, the isolated Python environment and static ffmpeg under ~/.mlx-dictate take roughly 400 MB, and quantized Whisper models cached in ~/.cache/huggingface/hub range from ~500 MB (Small) to ~1.6 GB (Turbo / Large v3). Choosing Menu > Remove MLX Whisper deletes ~/.mlx-dictate in one click."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does MLX Dictate run on both Apple Silicon and Intel Macs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The app requires macOS 26 (Tahoe) or later. The default on-device Apple SpeechAnalyzer engine runs on both Apple Silicon and Intel Macs, while the optional MLX Whisper engine leverages Apple Silicon unified GPU memory through Apple's MLX framework."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <div class="ambient-grain" aria-hidden="true"></div>
   <div class="acoustic-grid" aria-hidden="true"></div>
 
@@ -44,7 +202,7 @@
   <header class="site-header">
     <div class="container nav-inner">
       <a href="#" class="brand" aria-label="MLX Dictate Home">
-        <img src="./favicon.svg" alt="MLX Dictate Icon" class="brand-icon" width="34" height="34" />
+        <img src="./favicon.svg" alt="MLX Dictate app icon" class="brand-icon" width="34" height="34" />
         <span>MLX Dictate</span>
         <span class="version-pill">v0.4.0</span>
       </a>
@@ -52,8 +210,9 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#workflow">Workflow</a>
         <a href="#engines">Dual Engines</a>
-        <a href="#privacy">Zero-TCC Privacy</a>
-        <a href="#build">Build &amp; Source</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#build">Source</a>
+        <a href="#faq">FAQ</a>
       </nav>
 
       <div class="nav-actions">
@@ -78,7 +237,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <!-- Hero Section -->
     <section class="hero">
       <div class="container hero-grid">
@@ -86,11 +245,11 @@
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
-            <span>On-Device macOS 26 Tahoe Dictation</span>
+            <span>Apple Speech &amp; MLX Whisper GPU · macOS 26+</span>
           </div>
 
           <h1 class="hero-title">
-            Speak anywhere.<br />
+            Offline macOS dictation.<br />
             <em>Audio never leaves</em><br />
             your Mac.
           </h1>
@@ -269,12 +428,12 @@
                     <span class="tl tl-yellow"></span>
                     <span class="tl tl-green"></span>
                   </div>
-                  <span id="editor-window-title">Cursor — WhisperSession.swift</span>
+                  <span id="editor-window-title">Cursor · WhisperSession.swift</span>
                   <span class="focus-badge">● Keeps Focus</span>
                 </div>
 
                 <div class="editor-body">
-                  <div class="editor-context-line" id="editor-context-line">// PR #14 review comment — line 261</div>
+                  <div class="editor-context-line" id="editor-context-line">// PR #14 review comment (line 261)</div>
                   <div>
                     <span id="editor-prefix">&gt; </span><span class="editor-pasted-target" id="editor-pasted-target"></span><span class="editor-caret" aria-hidden="true"></span><span id="editor-suffix"></span>
                   </div>
@@ -312,11 +471,11 @@
       <div class="container telemetry-grid">
         <div class="telemetry-cell">
           <span class="telemetry-val">540 KB</span>
-          <span class="telemetry-label">Native Swift 6.2 DMG — zero Electron</span>
+          <span class="telemetry-label">Native Swift 6.2 DMG, zero Electron</span>
         </div>
         <div class="telemetry-cell">
           <span class="telemetry-val">0 Cloud Calls</span>
-          <span class="telemetry-label">100% on-device CPU / Neural Engine / GPU</span>
+          <span class="telemetry-label">100% on-device CPU, Neural Engine &amp; GPU</span>
         </div>
         <div class="telemetry-cell">
           <span class="telemetry-val">Zero TCC Hacks</span>
@@ -356,7 +515,7 @@
               </div>
               <h3>Summon from anywhere</h3>
               <p>
-                Registered via Carbon’s permission-free <code>RegisterEventHotKey</code>. Lives quietly in the macOS menu bar with <code>LSUIElement</code> — no Dock clutter, works across all Spaces and full-screen apps.
+                Registered via Carbon’s permission-free <code>RegisterEventHotKey</code>. Lives quietly in the macOS menu bar with <code>LSUIElement</code>, leaves your Dock uncluttered, and works across all Spaces and full-screen apps.
               </p>
             </div>
             <div class="step-detail">
@@ -373,7 +532,7 @@
               </div>
               <h3>Watch words lock in live</h3>
               <p>
-                Real-time audio RMS drives a 16-bar cyan &amp; mint waveform while progressive transcription streams in — finalized clauses in crisp white, in-flight words in soft slate, auto-expanding up to 8 lines.
+                Real-time audio RMS drives a 16-bar cyan and mint waveform while progressive transcription streams in: finalized clauses in crisp white, in-flight words in soft slate, auto-expanding up to 8 lines.
               </p>
             </div>
             <div class="step-detail">
@@ -415,7 +574,7 @@
             <em>One-click MLX Whisper GPU.</em>
           </h2>
           <p class="section-desc">
-            Start dictating out of the box with macOS Tahoe’s native <code>SpeechAnalyzer</code>, or switch to GPU-accelerated OpenAI Whisper via Apple’s MLX framework — installed cleanly from the menu bar without ever opening Terminal.
+            Start dictating out of the box with macOS Tahoe’s native <code>SpeechAnalyzer</code>, or switch to GPU-accelerated OpenAI Whisper via Apple’s MLX framework, installed cleanly from the menu bar without opening Terminal.
           </p>
         </div>
 
@@ -438,7 +597,7 @@
                 </li>
                 <li>
                   <span class="spec-bullet">▸</span>
-                  <span><strong>Ultra-low latency progressive streaming</strong> — lock-protected <code>AVAudioConverter</code> bridge feeds audio buffers straight from the real-time render thread.</span>
+                  <span><strong>Low-latency progressive streaming:</strong> a lock-protected <code>AVAudioConverter</code> bridge feeds audio buffers straight from the real-time render thread.</span>
                 </li>
                 <li>
                   <span class="spec-bullet">▸</span>
@@ -462,7 +621,7 @@
               </div>
               <h3>MLX Whisper</h3>
               <p>
-                Multilingual, technical-jargon-savvy Whisper running locally on your Mac’s GPU via <code>mlx-whisper</code> — complete with a rolling 1.5s sliding-window live preview from an in-memory mono ring buffer.
+                Multilingual, technical-jargon-savvy Whisper running locally on your Mac’s GPU via <code>mlx-whisper</code>, paired with a rolling 1.5s sliding-window live preview from an in-memory mono ring buffer.
               </p>
               <ul class="engine-specs">
                 <li>
@@ -485,7 +644,7 @@
               <div class="setup-hud-bar">
                 <div class="setup-hud-left">
                   <span class="setup-check-dot" aria-hidden="true">✓</span>
-                  <span>Setup MLX Whisper — isolated in <code>~/.mlx-dictate</code></span>
+                  <span>Setup MLX Whisper (isolated in <code>~/.mlx-dictate</code>)</span>
                 </div>
                 <button
                   type="button"
@@ -504,7 +663,7 @@
                 <div class="log-cmd">$ python3 -m venv ~/.mlx-dictate/mlx-whisper</div>
                 <div class="log-cmd">$ ~/.mlx-dictate/mlx-whisper/bin/python -m pip install mlx-whisper</div>
                 <div class="log-cmd">$ snapshot_download('mlx-community/whisper-turbo')</div>
-                <div class="log-ok">✓ Ready — first dictation starts immediately</div>
+                <div class="log-ok">✓ Ready: first dictation starts immediately</div>
               </div>
             </div>
           </article>
@@ -603,10 +762,10 @@
             permission matters.
           </h2>
           <p class="section-desc">
-            To auto-paste text, typical macOS dictation utilities demand <strong>Accessibility</strong> or <strong>Input Monitoring</strong> access in System Settings — an all-or-nothing grant capable of reading every keystroke and controlling every window on your Mac.
+            To auto-paste text, typical macOS dictation utilities demand <strong>Accessibility</strong> or <strong>Input Monitoring</strong> access in System Settings: an all-or-nothing grant capable of reading every keystroke and controlling every window on your Mac.
           </p>
           <div class="privacy-callout">
-            MLX Dictate refuses that trade-off. Global hotkeys use Carbon’s <code>RegisterEventHotKey</code>, the floating HUD uses <code>.nonactivatingPanel</code>, and finished transcripts go to <code>NSPasteboard.general</code> — all <strong>100% permission-free</strong>.
+            MLX Dictate avoids that trade-off completely. Global hotkeys use Carbon’s <code>RegisterEventHotKey</code>, the floating HUD uses <code>.nonactivatingPanel</code>, and finished transcripts go to <code>NSPasteboard.general</code>. None of those require elevated TCC permissions.
           </div>
         </div>
 
@@ -664,7 +823,7 @@
         <div class="build-grid">
           <div class="terminal-card reveal">
             <div class="terminal-header">
-              <span>zsh — ~/Software/mlx-dictate</span>
+              <span>zsh · ~/Software/mlx-dictate</span>
               <button type="button" class="copy-code-btn" id="copy-build-btn">Copy Commands</button>
             </div>
             <pre class="terminal-pre"><code><span class="comment"># Clone, compile release bundle, ad-hoc sign &amp; install to ~/Applications</span>
@@ -717,6 +876,104 @@
       </div>
     </section>
 
+    <!-- Comparison & FAQ Section -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">05 // Comparison &amp; FAQ</span>
+          <h2 class="section-title">
+            Built for developers who want<br />
+            <em>local Whisper without bloat.</em>
+          </h2>
+          <p class="section-desc">
+            How MLX Dictate stacks up against macOS built-in dictation and commercial third-party dictation apps.
+          </p>
+        </div>
+
+        <div class="compare-table-wrap reveal">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col" class="highlight-col">MLX Dictate</th>
+                <th scope="col">macOS Built-in Dictation</th>
+                <th scope="col">Commercial Whisper Apps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>On-Device Whisper GPU</td>
+                <td class="highlight-col">1-click MLX Whisper + Apple Speech</td>
+                <td class="muted-col">Apple Speech only</td>
+                <td class="muted-col">Local or cloud subscription</td>
+              </tr>
+              <tr>
+                <td>Accessibility / Keylogging Grant</td>
+                <td class="highlight-col">None required (clipboard flow)</td>
+                <td class="muted-col">System-integrated</td>
+                <td class="muted-col">Usually required to auto-type</td>
+              </tr>
+              <tr>
+                <td>Review Before Paste HUD</td>
+                <td class="highlight-col">Non-activating floating waveform HUD</td>
+                <td class="muted-col">Streams straight into text cursor</td>
+                <td class="muted-col">Varies by app</td>
+              </tr>
+              <tr>
+                <td>App Download Footprint</td>
+                <td class="highlight-col">540 KB native Swift DMG</td>
+                <td class="muted-col">Built into macOS</td>
+                <td class="muted-col">80 MB to 500+ MB</td>
+              </tr>
+              <tr>
+                <td>Price &amp; Source License</td>
+                <td class="highlight-col">Free &amp; open-source (MIT)</td>
+                <td class="muted-col">Included, closed-source</td>
+                <td class="muted-col">$8 to $15/mo or paid license</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>How is MLX Dictate different from macOS built-in dictation?</summary>
+            <div class="faq-answer">
+              Built-in macOS dictation types directly into the focused input field and can cut off unexpectedly mid-sentence. MLX Dictate opens a non-activating review-before-paste floating HUD with a 16-bar live waveform, configurable silence auto-stop (3 to 15 seconds, or manual stop only), and one-click switching to GPU-accelerated OpenAI Whisper models via Apple MLX for higher accuracy on technical jargon, code identifiers, and multilingual speech.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does MLX Dictate compare to Superwhisper, MacWhisper, or Wispr Flow?</summary>
+            <div class="faq-answer">
+              MLX Dictate is 100% free and open-source under the MIT License with zero accounts, subscriptions, or cloud audio uploads. Unlike dictation wrappers that demand macOS Accessibility or Input Monitoring permissions to inject synthetic keystrokes across your apps, MLX Dictate uses permission-free Carbon hotkeys (<code>⌃⌥D</code>) and places finished transcripts on <code>NSPasteboard</code> inside a 540 KB native Swift app.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How do I open the DMG on first launch if macOS Gatekeeper shows a warning?</summary>
+            <div class="faq-answer">
+              Because MLX Dictate is an open-source project ad-hoc code-signed without a paid Developer ID certificate, macOS Gatekeeper may pause the very first launch. Drag <code>MLX Dictate</code> into <code>/Applications</code>, try opening it once, then open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. You can also build and install locally in seconds with <code>./scripts/build.sh --run</code>.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How much disk space does MLX Whisper use, and how do I uninstall it?</summary>
+            <div class="faq-answer">
+              The default Apple Speech engine uses zero extra disk space when your macOS locale model is already installed. If you enable MLX Whisper from the menu bar, the isolated Python environment and static <code>ffmpeg</code> inside <code>~/.mlx-dictate</code> take roughly 400 MB, and quantized Whisper models cached in <code>~/.cache/huggingface/hub</code> range from ~500 MB (Small) to ~1.6 GB (Turbo or Large v3). Choosing <strong>Menu → Remove MLX Whisper…</strong> removes <code>~/.mlx-dictate</code> cleanly in one click.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does MLX Dictate run on both Apple Silicon and Intel Macs?</summary>
+            <div class="faq-answer">
+              Yes. MLX Dictate requires macOS 26 (Tahoe) or later. The default on-device Apple <code>SpeechAnalyzer</code> engine runs on both Apple Silicon and Intel Macs, while the optional MLX Whisper engine uses Apple Silicon’s unified GPU memory via Apple’s MLX framework.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom Download CTA Banner -->
     <div class="container">
       <section class="download-banner reveal" aria-label="Download MLX Dictate">
@@ -752,19 +1009,20 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>
-        <strong>MLX Dictate</strong> · MIT License · App icon uses a CC0 microphone silhouette from
-        <a href="https://www.svgrepo.com/svg/68253/voice-message-microphone" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">SVG Repo</a>.
+      <div class="footer-credit">
+        <strong>MLX Dictate</strong> · Built by <a href="https://prashgu.pt/">Prashant Gupta</a> · MIT License · CC0 mic icon via
+        <a href="https://www.svgrepo.com/svg/68253/voice-message-microphone" target="_blank" rel="noopener noreferrer">SVG Repo</a>.
       </div>
       <div class="footer-links">
-        <a href="https://github.com/guptap504/mlx-dictate" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://prashgu.pt/">prashgu.pt</a>
+        <a href="https://prashgu.pt/patrapdf/">PatraPDF</a>
+        <a href="https://prashgu.pt/tessera/">Tessera</a>
+        <a href="https://github.com/guptap504/mlx-dictate" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/guptap504/mlx-dictate/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-        <a href="https://github.com/guptap504/mlx-dictate/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-        <a href="https://github.com/guptap504/mlx-dictate/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
       </div>
     </div>
   </footer>
 
-  <script src="./app.js"></script>
+  <script src="./app.js" defer></script>
 </body>
 </html>

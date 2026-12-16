@@ -2,6 +2,8 @@
 
 Voice dictation for macOS. Press `⌃⌥D` anywhere, speak, and your words land on the clipboard — paste with `⌘V` wherever you want them.
 
+**Website & Interactive HUD Demo:** [https://prashgu.pt/mlx-dictate/](https://prashgu.pt/mlx-dictate/)
+
 - On-device Apple Speech (`SpeechAnalyzer` + `DictationTranscriber`) — audio never leaves the Mac
 - Optional **MLX Whisper** engine (GPU): menu bar → Setup MLX Whisper… — one click downloads a static ffmpeg (LGPL), creates a private Python venv, and installs mlx-whisper. No terminal needed
 - Floating review-before-paste overlay with a live waveform

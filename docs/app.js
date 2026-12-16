@@ -15,8 +15,8 @@
   const SCENARIOS = [
     {
       id: 'review',
-      appTitle: 'Cursor — WhisperSession.swift',
-      contextBefore: '// PR #14 review comment — line 261',
+      appTitle: 'Cursor · WhisperSession.swift',
+      contextBefore: '// PR #14 review comment (line 261)',
       contextPrefix: '> ',
       utterance: [
         'Slicing directly from the lock-free mono ring buffer',
@@ -26,18 +26,18 @@
     },
     {
       id: 'swift',
-      appTitle: 'Xcode — Overlay.swift',
+      appTitle: 'Xcode · Overlay.swift',
       contextBefore: '/// Non-activating floating dictation panel',
       contextPrefix: '/// ',
       utterance: [
         'Because OverlayPanel returns false for canBecomeKey,',
-        'your frontmost editor keeps keyboard focus the entire time —',
-        'just press Command V when the checkmark appears.'
+        'your frontmost editor keeps keyboard focus the entire time.',
+        'Just press Command V when the checkmark appears.'
       ]
     },
     {
       id: 'terminal',
-      appTitle: 'Ghostty — ~/Software/mlx-dictate',
+      appTitle: 'Ghostty · ~/Software/mlx-dictate',
       contextBefore: '$ git commit -m "',
       contextPrefix: '',
       contextSuffix: '"',
@@ -211,7 +211,7 @@
     if (!finalizedText && !volatileText) {
       const placeholder = document.createElement('span');
       placeholder.className = 'hud-placeholder';
-      placeholder.textContent = phase === 'listening' ? 'Speak now…' : 'Ready — audio never leaves your Mac.';
+      placeholder.textContent = phase === 'listening' ? 'Speak now…' : 'Ready. Audio never leaves your Mac.';
       hudTranscriptEl.appendChild(placeholder);
     } else {
       if (finalizedText) {
@@ -353,7 +353,7 @@
       clipboardText = captured;
       phase = 'pasted';
       if (clipboardStatusEl) {
-        clipboardStatusEl.textContent = 'NSPasteboard ready — press ⌘V or click Paste';
+        clipboardStatusEl.textContent = 'NSPasteboard ready: press ⌘V or click Paste';
       }
       syncUI();
     }, delay);
@@ -385,7 +385,7 @@
     if (!found) return;
     currentScenario = found;
 
-    const appShort = found.appTitle.split(' — ')[0];
+    const appShort = found.appTitle.split(' · ')[0];
     if (menubarAppName) menubarAppName.textContent = appShort;
     if (editorWindowTitle) editorWindowTitle.textContent = found.appTitle;
     if (editorContextLine) editorContextLine.textContent = found.contextBefore;
