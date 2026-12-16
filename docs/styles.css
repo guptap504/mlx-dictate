@@ -2,6 +2,24 @@
    MLX Dictate — Acoustic Precision / macOS Tahoe Glass Landing Page
    ========================================================================== */
 
+@font-face {
+  font-family: 'Instrument Serif Fallback';
+  src: local('Times New Roman'), local('Liberation Serif'), local('Times'), local('Noto Serif'), local('Georgia');
+  size-adjust: 82.5%;
+  ascent-override: 120%;
+  descent-override: 37.58%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 102.83%;
+  ascent-override: 100.95%;
+  descent-override: 21.59%;
+  line-gap-override: 0%;
+}
+
 :root {
   --bg-void: #06080d;
   --bg-deep: #090d15;
@@ -30,8 +48,8 @@
   --border-strong: rgba(255, 255, 255, 0.15);
   --border-accent: rgba(103, 232, 249, 0.35);
 
-  --font-serif: 'Instrument Serif', Georgia, serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Instrument Serif', 'Instrument Serif Fallback', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --radius-sm: 8px;
@@ -334,7 +352,13 @@ button:active kbd.keycap {
   display: grid;
   grid-template-columns: 1.02fr 1.18fr;
   gap: 48px;
-  align-items: center;
+  align-items: start;
+}
+
+@media (min-width: 1041px) {
+  .hero-copy {
+    padding-top: 16px;
+  }
 }
 
 .eyebrow {
@@ -342,9 +366,11 @@ button:active kbd.keycap {
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.73rem;
+  line-height: 1.35;
+  min-height: 31px;
   text-transform: uppercase;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.09em;
   color: var(--cyan);
   background: rgba(14, 20, 33, 0.85);
   border: 1px solid rgba(103, 232, 249, 0.22);
@@ -370,8 +396,8 @@ button:active kbd.keycap {
 .hero-title {
   font-family: var(--font-serif);
   font-weight: 400;
-  font-size: clamp(3rem, 5.1vw, 4.65rem);
-  line-height: 1.03;
+  font-size: clamp(2.25rem, 3.85vw, 3.55rem);
+  line-height: 1.06;
   letter-spacing: -0.02em;
   color: #ffffff;
   margin-bottom: 22px;
@@ -533,6 +559,8 @@ button:active kbd.keycap {
 .statusitem-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
+  min-width: 108px;
   gap: 5px;
   padding: 2px 8px;
   border-radius: 5px;
@@ -562,6 +590,8 @@ button:active kbd.keycap {
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.82);
   font-size: 11.5px;
+  min-width: 82px;
+  text-align: right;
 }
 
 /* Authentic macOS Status Bar NSMenu Dropdown */
@@ -766,13 +796,11 @@ button:active kbd.keycap {
 }
 
 .hud-transcript {
-  min-height: 44px;
-  max-height: 114px;
+  height: 62px;
   overflow-y: auto;
   font-size: 13.8px;
   line-height: 1.42;
   padding: 2px 0;
-  transition: min-height 0.2s ease;
 }
 
 .hud-placeholder {
@@ -835,6 +863,8 @@ button:active kbd.keycap {
   background: #2563eb;
   border-color: rgba(147, 197, 253, 0.4);
   color: #ffffff;
+  min-width: 74px;
+  text-align: center;
 }
 
 .hud-btn-primary:hover:not(:disabled) {
@@ -899,7 +929,8 @@ button:active kbd.keycap {
   font-size: 12px;
   line-height: 1.6;
   color: #cbd5e1;
-  min-height: 126px;
+  height: 126px;
+  overflow-y: auto;
 }
 
 .editor-context-line {
@@ -1962,12 +1993,20 @@ html.js .reveal.is-visible {
 }
 
 @media (max-width: 760px) {
+  .container {
+    padding: 0 20px;
+  }
+
   .nav-links {
     display: none;
   }
 
   .hero {
     padding: 42px 0 56px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.2rem, 8.6vw, 2.85rem);
   }
 
   .workflow-grid,
